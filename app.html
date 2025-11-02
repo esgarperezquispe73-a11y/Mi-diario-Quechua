@@ -1,0 +1,2641 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1" />
+  <title>Diario Quechua — v3 (Calendario, Audio, Personalizar)</title>
+  <style>
+    :root{
+      --bg:#071120; --card:#0b1724; --muted:#9aa5b1; --accent:#7c3aed; --glass: rgba(255,255,255,0.02);
+      --success:#10b981; --danger:#ef4444;
+    }
+    /* base */
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#020617 0%, var(--bg) 100%);color:#e6eef6}
+    .wrap{max-width:1100px;margin:26px auto;padding:18px}
+    header{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+    h1{margin:0;font-weight:600;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    input[type=text], textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit;min-height:44px}
+    textarea{min-height:80px}
+    button{background:var(--accent);border:none;padding:10px 12px;border-radius:10px;color:white;cursor:pointer;min-height:44px;min-width:44px}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer;min-height:40px}
+    .small{font-size:13px;color:var(--muted)}
+    .entries{display:flex;flex-direction:column;gap:10px;margin-top:10px;max-height:420px;overflow:auto;padding-right:6px}
+    .entry{padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .entry .left{min-width:0}
+    .entry h3{margin:0;font-size:16px}
+    .meta{color:var(--muted);font-size:13px}
+    .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+    .tag{background:rgba(255,255,255,0.03);padding:4px 8px;border-radius:999px;font-size:12px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .stat{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;text-align:center}
+    .stat b{display:block;font-size:18px}
+    .flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .col{display:flex;flex-direction:column;gap:8px}
+    footer{margin-top:16px;color:var(--muted);font-size:13px}
+    /* modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;z-index:80}
+    .modal.open{display:flex}
+    .modal .panel{width:920px;max-width:100%;background:#071426;padding:18px;border-radius:12px}
+    .center{display:flex;align-items:center;justify-content:center}
+    .img-thumb{width:64px;height:64px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,0.04)}
+    .pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);font-size:13px}
+    /* Biblioteca modal */
+    .lib-grid{display:flex;gap:12px;flex-wrap:wrap}
+    .lib-list{width:240px;background:rgba(255,255,255,0.01);padding:10px;border-radius:8px}
+    .lib-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+    /* calendar */
+    .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .cal-day{padding:10px;border-radius:6px;background:rgba(255,255,255,0.02);text-align:center;font-size:13px}
+    .cal-day.marked{background:linear-gradient(90deg,var(--accent),#ffb86b);color:#08101a;font-weight:700}
+    /* personalizer */
+    .preset{display:inline-block;padding:8px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.04);margin-right:8px}
+    /* file input styling */
+    input[type="file"] {
+      color: transparent;
+    }
+    input[type="file"]::file-selector-button {
+      color: white;
+      background-color: var(--accent, #7c3aed);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      min-height: 36px;
+    }
+    input[type="file"]::file-selector-button:hover {
+      background-color: #5b21b6;
+    }
+    /* NIVELES: SCROLL VERTICAL */
+    #lessonPath {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      max-height: 400px;
+      overflow-y: auto;
+      padding: 8px 0;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: var(--muted) transparent;
+      margin: 16px 0;
+    }
+    #lessonPath::-webkit-scrollbar {
+      width: 6px;
+    }
+    #lessonPath::-webkit-scrollbar-thumb {
+      background: var(--muted);
+      border-radius: 3px;
+    }
+    .level-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+    }
+    .pdf-item {
+      padding: 10px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .pdf-item h4 {
+      margin: 0;
+      font-size: 16px;
+      color: #e6eef6;
+    }
+    @media (max-width: 768px) {
+      .wrap { padding: 12px; }
+      .grid { grid-template-columns: 1fr; gap: 16px; }
+      header { flex-direction: column; align-items: flex-start; gap: 12px; }
+      header > div:last-child { 
+        width: 100%; 
+        display: flex; 
+        flex-wrap: wrap; 
+        gap: 8px; 
+        justify-content: flex-start; 
+        order: -1; 
+      }
+      h1 { font-size: 18px; }
+      .card { padding: 14px; }
+      .entries { max-height: 360px; }
+      .entry { 
+        flex-direction: column; 
+        align-items: flex-start; 
+        gap: 10px; 
+      }
+      .entry .controls { 
+        width: 100%; 
+        justify-content: flex-start; 
+        flex-wrap: wrap; 
+        gap: 6px; 
+      }
+      .entry .controls button { 
+        padding: 6px 10px; 
+        font-size: 12px; 
+        flex: 1 1 auto;
+        min-width: 100px;
+      }
+      .stat { flex: 1; min-width: 80px; }
+      #entriesContent, #errorsContent, #libraryPdfContent { 
+        max-height: 320px; 
+      }
+      #lessonPath {
+        max-height: 320px;
+        gap: 20px;
+      }
+    }
+    @media (max-width: 480px) {
+      .wrap { padding: 10px; }
+      h1 { font-size: 17px; }
+      .btn, .btn-ghost { 
+        padding: 8px 10px; 
+        font-size: 13px; 
+        min-height: 38px;
+      }
+      .entry h3 { font-size: 15px; }
+      .meta { font-size: 12px; }
+      .entries { max-height: 300px; }
+      #lessonPath {
+        max-height: 280px;
+        gap: 18px;
+      }
+    }
+    @media (max-width: 600px) {
+      .modal .panel {
+        padding: 14px;
+        margin: 0 8px;
+      }
+      .level-config-card {
+        margin-bottom: 12px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 id="mainTitle">Diario interactivo de Quechua</h1>
+        <div style="display:flex;gap:8px;align-items:center">
+          <p class="lead">Añade entradas con imagen/audio, flashcards y quizzes.</p>
+          <div id="streakDisplay" style="margin-left:12px;font-weight:600;color:#ffb86b;cursor:pointer">🔥 Racha: Día <span id="streakCount">1</span></div>
+        </div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button id="openAdd" class="btn-ghost">➕ Añadir palabra</button>
+        <button id="openLibrary" class="btn-ghost">📚 Biblioteca</button>
+        <button id="openLevelConfig" class="btn-ghost">🎛️ Niveles</button>
+        <button id="resetProgressBtn" class="btn-ghost">🔁 Reiniciar progreso</button>
+        <button id="openPersonalize" class="btn-ghost">🎨 Personalizar</button>
+        <button id="exportBtn" class="btn-ghost">Exportar</button>
+        <button id="importBtn" class="btn-ghost">Importar</button>
+        <input id="fileImport" type="file" accept="application/json" style="display:none">
+      </div>
+    </header>
+    <div class="grid">
+      <main>
+        <section id="addEntrySection" class="card" style="display:none">
+          <h2 style="margin-top:0">Nueva entrada</h2>
+          <form id="entryForm">
+            <div class="flex" style="gap:12px">
+              <div style="flex:1">
+                <label>Quechua (palabra o frase)</label>
+                <input id="qText" type="text" placeholder="Rimaykullayki...">
+              </div>
+              <div style="width:240px">
+                <label>Traducción (español)</label>
+                <input id="translation" type="text" placeholder="Hola">
+              </div>
+            </div>
+            <div class="flex" style="gap:12px;margin-top:10px;align-items:flex-start">
+              <div style="flex:1">
+                <label>Notas / Ejemplo</label>
+                <textarea id="notes" placeholder="Ej: Uso, contexto, variaciones..."></textarea>
+              </div>
+              <div style="width:220px;display:flex;flex-direction:column;gap:8px">
+                <div>
+                  <label>Tipo de entrada</label>
+                  <select id="entryType">
+                    <option value="vocab">Vocabulario</option>
+                    <option value="frase">Frase</option>
+                    <option value="gramatica">Gramática</option>
+                    <option value="otro">Otro</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Pronunciación (opcional)</label>
+                  <input id="pronunciation" type="text" placeholder="rimay-kul-lay-ki">
+                </div>
+                <div>
+                  <label>Etiqueta(s) (separadas por comas)</label>
+                  <input id="tags" type="text" placeholder="saludo,formal,cerro">
+                </div>
+                <div>
+                  <label>Imagen (opcional)</label>
+                  <input id="imageFile" type="file" accept="image/*">
+                </div>
+                <div>
+                  <label>Audio (opcional) — subir o grabar</label>
+                  <input id="audioFile" type="file" accept="audio/*">
+                  <div style="display:flex;gap:8px;margin-top:6px">
+                    <button id="recordBtn" type="button" class="btn-ghost">● Grabar</button>
+                    <button id="stopRecordBtn" type="button" class="btn-ghost" disabled>■ Detener</button>
+                    <span id="recStatus" class="small" style="margin-left:6px"></span>
+                  </div>
+                </div>
+                <div>
+                  <label>Biblioteca / Carpeta</label>
+                  <select id="folderSelect"></select>
+                  <input id="newFolderInput" type="text" placeholder="Crear carpeta nueva (opcional)" style="margin-top:6px">
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+                  <button type="submit">Guardar</button>
+                  <button id="clearBtn" type="button" class="btn-ghost">Limpiar</button>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+              <div class="small">Tus datos se guardan localmente en el navegador. Usa exportar para backup.</div>
+              <div style="display:flex;gap:8px">
+                <button id="openFlash" type="button" class="btn-ghost">Flashcards</button>
+                <button id="openQuiz" type="button" class="btn-ghost">Quiz</button>
+              </div>
+            </div>
+          </form>
+        </section>
+        <section class="card" style="margin-top:12px">
+          <div style="display:flex;gap:12px;margin-bottom:12px">
+            <button id="tabEntries" class="btn-ghost" style="flex:1">📚 Entradas</button>
+            <button id="tabErrors" class="btn-ghost" style="flex:1">❌ Errores</button>
+            <button id="tabLibraryPdf" class="btn-ghost" style="flex:1">📖 Librería</button>
+          </div>
+          <div id="entriesContent" style="display:none;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+              <div style="display:flex;flex:1;min-width:180px">
+                <input id="search" type="text" placeholder="Buscar por palabra, tag o nota" style="padding:8px;border-radius:8px 0 0 8px;background:var(--glass);border:1px solid rgba(255,255,255,0.03);border-right:none;width:100%">
+                <button id="searchBtn" class="btn-ghost" style="border-radius:0 8px 8px 0;padding:8px 12px;border-left:none">🔍</button>
+              </div>
+              <select id="filterFolder" style="padding:8px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.04);color:inherit;min-width:140px">
+                <option value="all">Todas las carpetas</option>
+              </select>
+              <select id="filterType" style="padding:8px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.04);color:inherit;min-width:120px">
+                <option value="all">Todo</option>
+                <option value="vocab">Vocabulario</option>
+                <option value="frase">Frase</option>
+                <option value="gramatica">Gramática</option>
+                <option value="otro">Otro</option>
+                <option value="mastered">Dominadas</option>
+              </select>
+            </div>
+            <div id="entries" class="entries" aria-live="polite"></div>
+          </div>
+          <div id="errorsContent" style="display:none;">
+            <p class="small">Palabras que has fallado recientemente. ¡Practícalas para mejorar!</p>
+            <div id="errorEntries" class="entries" aria-live="polite"></div>
+            <div style="margin-top:12px">
+              <button id="practiceErrors" class="btn" style="width:100%">Practicar errores</button>
+            </div>
+          </div>
+          <div id="libraryPdfContent" style="display:none;">
+            <div style="margin-bottom:10px">
+              <button id="openPdfUpload" class="btn-ghost">➕ Subir PDF</button>
+            </div>
+            <div id="pdfList" class="entries" style="max-height:300px;overflow:auto;"></div>
+          </div>
+        </section>
+        <div id="lessonPath"></div>
+      </main>
+      <aside>
+        <section class="card">
+          <h3>Estadísticas</h3>
+          <div class="flex" style="margin-top:8px">
+            <div class="stat"><b id="count">0</b><span class="small">Entradas</span></div>
+            <div class="stat"><b id="mastered">0</b><span class="small">Dominadas</span></div>
+            <div class="stat"><b id="percent">0%</b><span class="small">Progreso</span></div>
+          </div>
+          <div style="margin-top:8px" class="small">Racha actual: <b id="streakSmall">1</b></div>
+          <hr style="border-color:rgba(255,255,255,0.03);margin:12px 0">
+          <h4 style="margin:0">Atajos</h4>
+          <div class="small" style="margin-top:8px">Ctrl+K buscar · Q crear entrada · F flashcards</div>
+          <hr style="border-color:rgba(255,255,255,0.03);margin:12px 0">
+          <h4 style="margin:0">Exportar / Importar</h4>
+          <div class="small" style="margin-top:8px">Exporta a JSON. Las imágenes y audios están embebidos como DataURL.</div>
+        </section>
+       <section class="card" style="margin-top:12px">
+  <button id="configBtn" style="display:flex;align-items:center;gap:6px;background:none;border:none;color:inherit;font-size:16px;cursor:pointer;">
+    ⚙️ Configuración
+  </button>
+  <div id="configOptions" style="display:none;flex-direction:column;gap:8px;margin-top:8px">
+    <label><input id="optImage" type="checkbox" checked> Habilitar campo imagen</label>
+    <label><input id="optAudio" type="checkbox" checked> Habilitar campo audio</label>
+    <label><input id="optFlash" type="checkbox" checked> Habilitar flashcards</label>
+    <label><input id="optQuizMC" type="checkbox" checked> Habilitar quiz opción múltiple</label>
+    <label><input id="optQuizType" type="checkbox" checked> Habilitar quiz escribir</label>
+  </div>
+  <script>
+    const configBtn = document.getElementById('configBtn');
+    const configOptions = document.getElementById('configOptions');
+    configBtn.addEventListener('click', () => {
+      if (configOptions.style.display === 'none' || configOptions.style.display === '') {
+        configOptions.style.display = 'flex';
+      } else {
+        configOptions.style.display = 'none';
+      }
+    });
+  </script>
+</section>
+    <footer class="card" style="margin-top:12px">Hecho con ❤️ — tu diario está en localStorage del navegador. Guarda backups regularmente.</footer>
+  </div>
+  <!-- MODALS -->
+  <div id="modal" class="modal" role="dialog" aria-hidden="true">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 id="modalTitle">Modal</h3>
+        <div style="display:flex;gap:8px">
+          <button id="closeModal" class="btn-ghost">Cerrar</button>
+        </div>
+      </div>
+      <div id="modalBody" style="margin-top:12px"></div>
+    </div>
+  </div>
+  <div id="libModal" class="modal" role="dialog" aria-hidden="true">
+    <div class="panel" style="max-width:820px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>📚 Biblioteca</h3>
+        <div style="display:flex;gap:8px">
+          <button id="closeLib" class="btn-ghost">Cerrar</button>
+        </div>
+      </div>
+      <div style="margin-top:12px" class="lib-grid">
+        <div class="lib-list" id="folderList">
+          <div style="font-weight:600">Carpetas</div>
+          <div id="foldersContainer" style="margin-top:8px"></div>
+          <div class="lib-actions">
+            <input id="folderNameInput" placeholder="Nueva carpeta">
+            <button id="addFolderBtn" class="btn">Crear</button>
+          </div>
+        </div>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small">Palabras en la carpeta seleccionada</div>
+            <div><button id="deleteFolderBtn" class="btn-ghost">Eliminar carpeta</button></div>
+          </div>
+          <div id="folderWords" style="margin-top:8px;max-height:380px;overflow:auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="calModal" class="modal" role="dialog" aria-hidden="true">
+    <div class="panel" style="max-width:640px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>📅 Calendario de racha</h3>
+        <div style="display:flex;gap:8px">
+          <button id="closeCal" class="btn-ghost">Cerrar</button>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div id="calMonthLabel" class="small"></div>
+          <div style="display:flex;gap:8px">
+            <button id="prevMonth" class="btn-ghost">◀</button>
+            <button id="nextMonth" class="btn-ghost">▶</button>
+          </div>
+        </div>
+        <div style="margin-top:12px" id="calendarGrid" class="calendar"></div>
+        <div class="small" style="margin-top:8px">Días marcados = estudiaste ese día.</div>
+      </div>
+    </div>
+  </div>
+  <div id="personalModal" class="modal" role="dialog" aria-hidden="true">
+    <div class="panel" style="max-width:720px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>🎨 Personalizar</h3>
+        <div style="display:flex;gap:8px">
+          <button id="closePersonal" class="btn-ghost">Cerrar</button>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="display:flex;gap:12px;align-items:center">
+          <div>
+            <div class="small">Color base del fondo</div>
+            <div id="colorPickerContainer" style="width:40px;height:40px;border-radius:50%;background:#7c3aed;cursor:pointer;margin-top:6px"></div>
+          </div>
+          <div>
+            <div class="small">Fondo (preset)</div>
+            <div style="margin-top:6px">
+              <span class="preset" data-bg1="#071120" data-bg2="#071120" title="Oscuro">Oscuro</span>
+              <span class="preset" data-bg1="#0f1724" data-bg2="#021329" title="Noche azul">Noche</span>
+              <span class="preset" data-bg1="#042a2b" data-bg2="#0b3a3c" title="Verde">Verde</span>
+              <span class="preset" data-bg1="#2b0526" data-bg2="#02111c" title="Berenjena">Berenjena</span>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+          <button id="savePersonal" class="btn">Guardar</button>
+          <button id="resetPersonal" class="btn-ghost">Restaurar predeterminado</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="levelConfigModal" class="modal" role="dialog" aria-hidden="true">
+    <div class="panel" style="max-width:800px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>🎛️ Configuración de Niveles</h3>
+        <button id="closeLevelConfig" class="btn-ghost">Cerrar</button>
+      </div>
+      <div id="levelConfigBody" style="margin-top:16px; max-height:60vh; overflow:auto;"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px">
+        <button id="saveLevelConfigBtn" class="btn">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+  <!-- MODAL PARA SUBIR PDF (PROTEGIDA) -->
+  <div id="pdfUploadModal" class="modal" role="dialog" aria-hidden="true">
+    <div class="panel" style="max-width:600px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>📤 Subir Cuentito (PDF)</h3>
+        <button id="closePdfUpload" class="btn-ghost">Cerrar</button>
+      </div>
+      <div style="margin-top:16px">
+        <input type="file" id="pdfUpload" accept="application/pdf" style="width:100%">
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+          <button id="uploadPdfBtn" class="btn">Subir PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+<script src="https://cdn.jsdelivr.net/npm/vanilla-picker@2.12.2/dist/vanilla-picker.min.js"></script>
+<script>
+  const STORAGE_KEY = 'diario_quechua_v3';
+  function loadStore(){
+    try{
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (data) {
+        return JSON.parse(data);
+      }
+    }catch(e){
+      console.warn('Error loading store, using defaults');
+    }
+    return {
+      entries: [], 
+      settings: {
+        image: true,
+        audio: true,
+        flash: true,
+        quizMC: true,
+        quizType: true, 
+        theme: {accent:'#7c3aed', bg1:'#020617', bg2:'#071120'}
+      },
+      folders: [],
+      pdfLibrary: [],
+      levels: Array.from({length: 10}, (_, i) => ({
+        id: `level${i + 1}`,
+        name: `Nivel ${i + 1}`,
+        entryIds: [],
+        sublevels: [0, 0, 0, 0],
+        sublevelEntries: [[], [], [], []]
+      })),
+      cumulativeRemembered: 0, 
+      streak: {count:0, lastDate:null, dates:[]},
+      studiedLessons: [],
+      lessonProgress: {},
+      lessonErrors: {}
+    };
+  }
+  let store = loadStore();
+  let entries = Array.isArray(store.entries) ? store.entries : [];
+  let settings = store.settings || {image:true,audio:true,flash:true,quizMC:true,quizType:true, theme:{accent:'#7c3aed', bg1:'#020617', bg2:'#071120'}};
+  if (!Array.isArray(store.folders)) store.folders = [];
+  if (!Array.isArray(store.pdfLibrary)) store.pdfLibrary = [];
+  if (!Array.isArray(store.studiedLessons)) store.studiedLessons = [];
+  store.cumulativeRemembered = store.cumulativeRemembered || 0;
+  store.streak = store.streak || {count:0, lastDate:null, dates:[]};
+  store.lessonProgress = store.lessonProgress || {};
+  store.lessonErrors = store.lessonErrors || {};
+  if (!Array.isArray(store.levels) || store.levels.length !== 10) {
+    store.levels = Array.from({length: 10}, (_, i) => ({
+      id: `level${i + 1}`,
+      name: `Nivel ${i + 1}`,
+      entryIds: [],
+      sublevels: [0, 0, 0, 0],
+      sublevelEntries: [[], [], [], []]
+    }));
+  } else {
+    store.levels = store.levels.map((lvl, i) => {
+      const sublevels = Array.isArray(lvl.sublevels) && lvl.sublevels.length >= 4
+        ? lvl.sublevels.slice(0, 4)
+        : Array(4).fill(0);
+      const sublevelEntries = Array.isArray(lvl.sublevelEntries) && lvl.sublevelEntries.length >= 4
+        ? lvl.sublevelEntries.slice(0, 4)
+        : Array(4).fill([]);
+      return {
+        id: `level${i + 1}`,
+        name: lvl.name || `Nivel ${i + 1}`,
+        entryIds: Array.isArray(lvl.entryIds) ? lvl.entryIds : [],
+        sublevels,
+        sublevelEntries
+      };
+    });
+    while (store.levels.length < 10) {
+      store.levels.push({
+        id: `level${store.levels.length + 1}`,
+        name: `Nivel ${store.levels.length + 1}`,
+        entryIds: [],
+        sublevels: [0, 0, 0, 0],
+        sublevelEntries: [[], [], [], []]
+      });
+    }
+  }
+  function getEl(id) { return document.getElementById(id); }
+  const fileToDataURL = file => new Promise((res,rej)=>{ const r = new FileReader(); r.onload = e=>res(e.target.result); r.onerror = rej; r.readAsDataURL(file); });
+  const cryptoId = ()=> Math.random().toString(36).slice(2,9);
+  function saveStore(){ 
+    store.entries = entries; 
+    store.settings = settings; 
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); 
+    applyTheme(); 
+  }
+  function escapeHtml(s){ 
+    if(!s) return ''; 
+    return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); 
+  }
+  function applyTheme(){
+    const theme = settings.theme || {accent:'#7c3aed', bg1:'#020617', bg2:'#071120'};
+    document.documentElement.style.setProperty('--accent', theme.accent || '#7c3aed');
+    const bg1 = theme.bg1 || '#020617';
+    const bg2 = theme.bg2 || '#071120';
+    document.documentElement.style.setProperty('--bg', bg2);
+    document.body.style.background = `linear-gradient(180deg, ${bg1} 0%, ${bg2} 100%)`;
+  }
+  function isoDate(d){ 
+    const dt = new Date(d); 
+    const y = dt.getFullYear(); 
+    const m = String(dt.getMonth()+1).padStart(2,'0'); 
+    const day = String(dt.getDate()).padStart(2,'0'); 
+    return `${y}-${m}-${day}`; 
+  }
+  function updateStreakOnOpen(){
+    const today = isoDate(new Date());
+    const last = store.streak.lastDate;
+    const yesterday = isoDate(new Date(Date.now() - 24*60*60*1000));
+    if(last === today){
+    } else if(last === yesterday){
+      store.streak.count = (store.streak.count || 0) + 1;
+      store.streak.lastDate = today;
+    } else {
+      store.streak.count = 1;
+      store.streak.lastDate = today;
+    }
+    store.streak.dates = store.streak.dates || [];
+    if(!store.streak.dates.includes(today)) store.streak.dates.push(today);
+    const count = store.streak.count || 1;
+    if (getEl('streakCount')) getEl('streakCount').textContent = count;
+    if (getEl('streakSmall')) getEl('streakSmall').textContent = count;
+    saveStore();
+  }
+  let calYear = (new Date()).getFullYear();
+  let calMonth = (new Date()).getMonth();
+  function openCalendar(){
+    const modal = getEl('calModal');
+    if (modal) {
+      modal.classList.add('open'); 
+      modal.setAttribute('aria-hidden','false');
+      renderCalendar(calYear, calMonth);
+    }
+  }
+  function closeCalendar(){ 
+    const modal = getEl('calModal');
+    if (modal) {
+      modal.classList.remove('open'); 
+      modal.setAttribute('aria-hidden','true'); 
+    }
+  }
+  function renderCalendar(year, month){
+    const calMonthLabel = getEl('calMonthLabel');
+    const calendarGrid = getEl('calendarGrid');
+    if (!calMonthLabel || !calendarGrid) return;
+    const monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    calMonthLabel.textContent = `${monthNames[month]} ${year}`;
+    calendarGrid.innerHTML = '';
+    const daysOfWeek = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+    daysOfWeek.forEach(h=> { 
+      const el = document.createElement('div'); 
+      el.className='cal-day'; 
+      el.style.fontWeight='700'; 
+      el.textContent = h; 
+      calendarGrid.appendChild(el); 
+    });
+    const first = new Date(year, month, 1);
+    let startDay = first.getDay();
+    startDay = (startDay + 6) % 7;
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+    for(let i=0;i<startDay;i++){ 
+      const el = document.createElement('div'); 
+      el.className='cal-day'; 
+      el.textContent = ''; 
+      calendarGrid.appendChild(el); 
+    }
+    const marks = new Set(store.streak.dates || []);
+    for(let d=1; d<=daysInMonth; d++){
+      const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const el = document.createElement('div'); 
+      el.className='cal-day'; 
+      el.textContent = d;
+      if(marks.has(iso)) el.classList.add('marked');
+      calendarGrid.appendChild(el);
+    }
+  }
+  function ensureDefaultFolder(){
+    if(store.folders.length === 0){
+      const id = cryptoId();
+      store.folders.push({id, name: 'General'});
+      saveStore();
+    }
+  }
+  ensureDefaultFolder();
+  function populateFolderSelects(){
+    const folderSelect = getEl('folderSelect');
+    const filterFolder = getEl('filterFolder');
+    if (!folderSelect || !filterFolder) return;
+    folderSelect.innerHTML = '';
+    filterFolder.innerHTML = '<option value="all">Todas las carpetas</option>';
+    store.folders.forEach(f=>{
+      const opt = document.createElement('option'); 
+      opt.value = f.id; 
+      opt.textContent = f.name; 
+      folderSelect.appendChild(opt);
+      const opt2 = document.createElement('option'); 
+      opt2.value = f.id; 
+      opt2.textContent = f.name; 
+      filterFolder.appendChild(opt2);
+    });
+    if(store.folders.length > 0 && !folderSelect.value) {
+      folderSelect.value = store.folders[0].id;
+    }
+  }
+  function renderFoldersList(){
+    const foldersContainer = getEl('foldersContainer');
+    if (!foldersContainer) return;
+    foldersContainer.innerHTML = '';
+    store.folders.forEach(f=>{
+      const d = document.createElement('div'); 
+      d.style.padding='8px'; 
+      d.style.borderBottom='1px solid rgba(255,255,255,0.02)';
+      d.style.display='flex'; 
+      d.style.justifyContent='space-between'; 
+      d.style.alignItems='center';
+      d.innerHTML = `<div><strong>${escapeHtml(f.name)}</strong></div><div style="display:flex;gap:6px"><button class="btn-ghost small rename-folder" data-id="${f.id}">Renombrar</button><button class="btn-ghost small select-folder" data-id="${f.id}">Ver</button></div>`;
+      foldersContainer.appendChild(d);
+    });
+    document.querySelectorAll('.rename-folder').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-id');
+        const name = prompt('Nuevo nombre de la carpeta:');
+        if(name) {
+          const ff = store.folders.find(x => x.id === id);
+          if(ff) {
+            ff.name = name;
+            saveStore();
+            populateFolderSelects();
+            renderFoldersList();
+          }
+        }
+      });
+    });
+    document.querySelectorAll('.select-folder').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-id');
+        const filterFolder = getEl('filterFolder');
+        if (filterFolder) {
+          filterFolder.value = id;
+          render();
+          showFolderWords(id);
+        }
+      });
+    });
+  }
+  function showFolderWords(folderId){
+    const folderWords = getEl('folderWords');
+    if (!folderWords) return;
+    folderWords.innerHTML = '';
+    const list = entries.filter(e => (e.folder || (store.folders.length > 0 ? store.folders[0].id : null)) === folderId);
+    if(list.length === 0){
+      folderWords.innerHTML = '<div class="small">No hay palabras en esta carpeta.</div>';
+      return;
+    }
+    list.forEach(en => {
+      const el = document.createElement('div');
+      el.style.padding = '8px';
+      el.style.borderBottom = '1px solid rgba(255,255,255,0.02)';
+      el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${escapeHtml(en.transl||'')}</strong><div class="small">${escapeHtml(en.text||'')}</div></div><div><button class="btn-ghost go-to" data-id="${en.id}">Ir</button></div></div>`;
+      folderWords.appendChild(el);
+    });
+    document.querySelectorAll('.go-to').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-id');
+        const idx = entries.findIndex(x => x.id === id);
+        if(idx >= 0){
+          const modalTitle = getEl('modalTitle');
+          const modalBody = getEl('modalBody');
+          const modal = getEl('modal');
+          if (modalTitle && modalBody && modal) {
+            modalTitle.textContent = 'Entrada';
+            modalBody.innerHTML = `<div><strong>${escapeHtml(entries[idx].transl||'')}</strong><div class="small">${escapeHtml(entries[idx].text||'')}</div><div style="margin-top:8px">${entries[idx].note||''}</div></div>`;
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden','false');
+          }
+        }
+      });
+    });
+  }
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let lastRecordedDataURL = null;
+  function getLessons() {
+    return store.levels.map(level => {
+      const allEntries = [];
+      for (let i = 0; i < 4; i++) {
+        const subEntries = level.sublevelEntries?.[i] || [];
+        subEntries.forEach(id => {
+          const entry = entries.find(e => e.id === id);
+          if (entry) allEntries.push(entry);
+        });
+      }
+      return allEntries;
+    });
+  }
+  function markLessonAsStudied(lessonIndex) {
+    if (!store.studiedLessons) store.studiedLessons = [];
+    if (!store.studiedLessons.includes(lessonIndex)) {
+      store.studiedLessons.push(lessonIndex);
+      saveStore();
+    }
+  }
+  function renderLessonPath() {
+    const lessonPath = getEl('lessonPath');
+    if (!lessonPath) return;
+    const lessons = getLessons();
+    const studied = store.studiedLessons || [];
+    const progress = store.lessonProgress || {};
+    lessonPath.innerHTML = '';
+    lessons.forEach((lesson, index) => {
+      const num = index + 1;
+      const container = document.createElement('div');
+      container.className = 'level-item';
+      container.style.position = 'relative';
+      container.style.width = '80px';
+      container.style.height = '80px';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('width', '80');
+      svg.setAttribute('height', '80');
+      svg.setAttribute('viewBox', '0 0 80 80');
+      const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      bgCircle.setAttribute('cx', '40');
+      bgCircle.setAttribute('cy', '40');
+      bgCircle.setAttribute('r', '32');
+      bgCircle.setAttribute('fill', 'none');
+      bgCircle.setAttribute('stroke', 'rgba(255,255,255,0.05)');
+      bgCircle.setAttribute('stroke-width', '8');
+      svg.appendChild(bgCircle);
+      const sublevels = store.levels[index].sublevels || [0, 0, 0, 0];
+      const segmentAngle = 90;
+      const gapAngle = 2;
+      for (let i = 0; i < 4; i++) {
+        const startAngle = i * segmentAngle + i * gapAngle;
+        const pct = sublevels[i];
+        if (pct > 0) {
+          const arcAngle = segmentAngle * (pct / 100);
+          const endAngle = startAngle + arcAngle;
+          const path = describeArc(40, 40, 36, startAngle, endAngle);
+          const arc = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          arc.setAttribute('d', path);
+          arc.setAttribute('fill', 'none');
+          arc.setAttribute('stroke', pct >= 100 ? 'var(--success)' : 'var(--accent)');
+          arc.setAttribute('stroke-width', '8');
+          arc.setAttribute('stroke-linecap', 'round');
+          svg.appendChild(arc);
+        }
+      }
+      const circle = document.createElement('div');
+      circle.style.position = 'absolute';
+      circle.style.top = '50%';
+      circle.style.left = '50%';
+      circle.style.transform = 'translate(-50%, -50%)';
+      circle.style.width = '40px';
+      circle.style.height = '40px';
+      circle.style.borderRadius = '50%';
+      circle.style.display = 'flex';
+      circle.style.alignItems = 'center';
+      circle.style.justifyContent = 'center';
+      circle.style.fontSize = '14px';
+      circle.style.fontWeight = 'bold';
+      circle.textContent = num;
+      let isUnlocked = false;
+      if (index === 0) {
+        isUnlocked = true;
+      } else {
+        const prevLevel = store.levels[index - 1];
+        const prevSubs = prevLevel.sublevels || [0,0,0,0];
+        isUnlocked = prevSubs.every(p => p >= 90);
+      }
+      if (lesson.length > 0 && isUnlocked) {
+        const pct = progress[index] != null ? progress[index] : 0;
+        if (pct >= 90) {
+          circle.style.background = `linear-gradient(135deg, var(--accent), #ffb86b)`;
+          circle.style.color = '#08101a';
+        } else if (studied.includes(index)) {
+          circle.style.background = 'rgba(255,255,255,0.1)';
+          circle.style.color = 'white';
+        } else {
+          circle.style.background = 'rgba(255,255,255,0.05)';
+          circle.style.color = 'var(--muted)';
+        }
+        circle.style.cursor = 'pointer';
+        circle.title = `${store.levels[index].name}: ${pct}% de aciertos`;
+      } else {
+        circle.style.background = 'rgba(255,255,255,0.03)';
+        circle.style.color = 'var(--muted)';
+        circle.style.cursor = 'not-allowed';
+        if (lesson.length === 0) {
+          circle.title = `${store.levels[index].name} (vacío)`;
+        } else {
+          circle.title = `Desbloquea al completar "${store.levels[index - 1].name}" con ≥90%`;
+        }
+      }
+      circle.onclick = () => {
+        if (lesson.length > 0 && isUnlocked) {
+          openQuizForLesson(lesson, index);
+        }
+      };
+      container.appendChild(svg);
+      container.appendChild(circle);
+      const hasProgress = sublevels.some(p => p > 0);
+      if (isUnlocked && hasProgress) {
+        const resetBtn = document.createElement('button');
+        resetBtn.textContent = '🔁';
+        resetBtn.title = `Reiniciar ${store.levels[index].name}`;
+        resetBtn.style.position = 'absolute';
+        resetBtn.style.top = '-8px';
+        resetBtn.style.right = '-8px';
+        resetBtn.style.width = '20px';
+        resetBtn.style.height = '20px';
+        resetBtn.style.borderRadius = '50%';
+        resetBtn.style.background = 'var(--accent)';
+        resetBtn.style.color = 'white';
+        resetBtn.style.border = 'none';
+        resetBtn.style.fontSize = '10px';
+        resetBtn.style.cursor = 'pointer';
+        resetBtn.style.padding = '0';
+        resetBtn.style.display = 'flex';
+        resetBtn.style.alignItems = 'center';
+        resetBtn.style.justifyContent = 'center';
+        resetBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (confirm(`¿Reiniciar todo el ${store.levels[index].name}? Se perderá el progreso, pero los errores se conservarán.`)) {
+            store.levels[index].sublevels = [0, 0, 0, 0];
+            saveStore();
+            renderLessonPath();
+          }
+        };
+        container.appendChild(resetBtn);
+      }
+      let offsetX = 0;
+      if (index === 0) {
+        offsetX = 0;
+      } else if (index % 2 === 1) {
+        offsetX = 8;
+      } else {
+        offsetX = -8;
+      }
+      container.style.transform = `translateX(${offsetX}px)`;
+      lessonPath.appendChild(container);
+    });
+  }
+  function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
+    const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+    return {
+      x: centerX + (radius * Math.cos(angleInRadians)),
+      y: centerY + (radius * Math.sin(angleInRadians))
+    };
+  }
+  function describeArc(x, y, radius, startAngle, endAngle) {
+    const start = polarToCartesian(x, y, radius, endAngle);
+    const end = polarToCartesian(x, y, radius, startAngle);
+    const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+    const d = [
+      "M", start.x, start.y, 
+      "A", radius, radius, 0, largeArcFlag, 0, end.x, end.y
+    ].join(" ");
+    return d;
+  }
+  function renderErrorEntries() {
+    const errorEntriesEl = getEl('errorEntries');
+    if (!errorEntriesEl) return;
+    const allErrorIds = new Set();
+    for (let lessonIndex in store.lessonErrors) {
+      const ids = store.lessonErrors[lessonIndex] || [];
+      ids.forEach(id => allErrorIds.add(id));
+    }
+    const errorEntries = Array.from(allErrorIds)
+      .map(id => entries.find(e => e.id === id))
+      .filter(Boolean);
+    errorEntriesEl.innerHTML = '';
+    if (errorEntries.length === 0) {
+      errorEntriesEl.innerHTML = '<div class="small">No hay errores registrados.</div>';
+      return;
+    }
+    errorEntries.forEach(en => {
+      const el = renderEntry(en);
+      const clearBtn = document.createElement('button');
+      clearBtn.className = 'btn-ghost';
+      clearBtn.textContent = '✅ Ya la sé';
+      clearBtn.onclick = () => {
+        for (let lessonIndex in store.lessonErrors) {
+          store.lessonErrors[lessonIndex] = (store.lessonErrors[lessonIndex] || []).filter(id => id !== en.id);
+        }
+        saveStore();
+        renderErrorEntries();
+      };
+      el.querySelector('.controls').appendChild(clearBtn);
+      errorEntriesEl.appendChild(el);
+    });
+  }
+  function getCurrentSublevelIndex(levelIndex) {
+    const sublevels = store.levels[levelIndex].sublevels || [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) {
+      if (sublevels[i] < 90) return i;
+    }
+    return 3;
+  }
+  async function openQuizForLesson(lessonEntries, lessonIndex) {
+    const currentSub = getCurrentSublevelIndex(lessonIndex);
+    const subEntries = store.levels[lessonIndex].sublevelEntries?.[currentSub] || [];
+    const entriesToStudy = subEntries.map(id => entries.find(e => e.id === id)).filter(Boolean);
+    if (entriesToStudy.length === 0) {
+      alert(`No hay entradas en el subnivel ${currentSub + 1} del ${store.levels[lessonIndex].name}`);
+      return;
+    }
+    const modalTitle = getEl('modalTitle');
+    const modalBody = getEl('modalBody');
+    const modal = getEl('modal');
+    if (!modalTitle || !modalBody || !modal) return;
+    modalTitle.textContent = `${store.levels[lessonIndex].name} — Subnivel ${currentSub + 1}`;
+    modalBody.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="small">Estudia estas ${entriesToStudy.length} palabras del subnivel ${currentSub + 1}:</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+          ${entriesToStudy.map(e => `<span class="tag">${escapeHtml(e.text || e.transl || '')}</span>`).join('')}
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button id="startFlashLesson" class="btn">Flashcards</button>
+          <button id="startQuizLesson" class="btn-ghost">Quiz</button>
+        </div>
+      </div>`;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => {
+      const flashBtn = getEl('startFlashLesson');
+      const quizBtn = getEl('startQuizLesson');
+      if (flashBtn) {
+        flashBtn.onclick = () => {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+          openFlashcardsForSublevel(entriesToStudy, lessonIndex, currentSub);
+        };
+      }
+      if (quizBtn) {
+        quizBtn.onclick = () => {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+          openQuizForSublevel(entriesToStudy, lessonIndex, currentSub);
+        };
+      }
+    }, 10);
+  }
+  async function openFlashcardsForSublevel(entriesList, lessonIndex, subIndex) {
+    const settings = store.settings || {};
+    if (!settings.flash) { alert('Flashcards deshabilitadas'); return; }
+    if (entriesList.length === 0) return;
+    markLessonAsStudied(lessonIndex);
+    renderLessonPath();
+    let pool = [...entriesList];
+    for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]];}
+    let idx = 0;
+    let flipped = false;
+    let correctCount = 0;
+    const totalCount = pool.length;
+    const modalTitle = getEl('modalTitle');
+    const modalBody = getEl('modalBody');
+    const modal = getEl('modal');
+    if (!modalTitle || !modalBody || !modal) return;
+    modalTitle.textContent = `Flashcards - ${store.levels[lessonIndex].name} · Subnivel ${subIndex + 1}`;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    function renderCard() {
+      if (idx >= pool.length) {
+        const accuracy = totalCount > 0 ? Math.round(100 * correctCount / totalCount) : 0;
+        store.levels[lessonIndex].sublevels[subIndex] = accuracy;
+        saveStore();
+        renderLessonPath();
+        let resultHtml = `
+          <div class="center" style="flex-direction:column;gap:12px">
+            <div style="font-size:20px">${accuracy >= 90 ? '¡Subnivel completado!' : 'Subnivel finalizado'}</div>
+            <div class="small">Precisión: ${accuracy}%</div>`;
+        if (accuracy >= 90) {
+          resultHtml += `<div class="small" style="color:var(--success)">✅ ¡Avanzas al siguiente subnivel!</div>`;
+        } else {
+          resultHtml += `<div class="small" style="color:var(--danger)">❌ Necesitas ≥90% para avanzar.</div>`;
+        }
+        resultHtml += `
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="closeSub" class="btn">Continuar</button>
+              <button id="retrySub" class="btn-ghost">Reintentar</button>
+              <button id="resetSubBtn" class="btn-ghost">🔁 Reiniciar este subnivel</button>
+            </div>
+          </div>`;
+        modalBody.innerHTML = resultHtml;
+        setTimeout(() => {
+          const closeBtn = getEl('closeSub');
+          const retryBtn = getEl('retrySub');
+          const resetBtn = getEl('resetSubBtn');
+          if (closeBtn) closeBtn.onclick = () => {
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+          };
+          if (retryBtn) retryBtn.onclick = () => {
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            openFlashcardsForSublevel(entriesList, lessonIndex, subIndex);
+          };
+          if (resetBtn) resetBtn.onclick = () => {
+            store.levels[lessonIndex].sublevels[subIndex] = 0;
+            saveStore();
+            renderLessonPath();
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            openFlashcardsForSublevel(entriesList, lessonIndex, subIndex);
+          };
+        }, 10);
+        return;
+      }
+      const en = pool[idx];
+      modalBody.innerHTML = `
+        <div style="display:flex;gap:12px">
+          <div style="flex:1">
+            <div style="font-size:28px;font-weight:600">${escapeHtml(en.transl || en.text)}</div>
+            <div class="small" style="margin-top:8px">${escapeHtml(en.note || '')}</div>
+            ${en.image ? `<div style="margin-top:10px"><img src="${en.image}" style="max-width:220px;border-radius:8px"></div>` : ''}
+          </div>
+          <div style="width:260px;display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+            <div style="width:100%">
+              <div id="flipArea" style="min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:8px;padding:10px;background:var(--glass);">
+                ${flipped ? 
+                  `<div style="text-align:center"><div style="font-weight:700">${escapeHtml(en.text || '')}</div><div class="small" style="margin-top:6px">Pronunciación: <b>${escapeHtml(en.pron || '')}</b></div></div>` 
+                  : '<span class="small">(pulsa voltear)</span>'
+                }
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;width:100%;justify-content:space-between">
+              <button id="prevCard" class="btn-ghost">◀ Anterior</button>
+              <div style="flex:1"></div>
+              <button id="nextCard" class="btn-ghost">Siguiente ▶</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;width:100%;margin-top:8px">
+              <div class="small">¿Qué tan bien lo recordaste?</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                <button id="rating1" class="btn-ghost" style="font-size:12px">Muy bueno</button>
+                <button id="rating2" class="btn-ghost" style="font-size:12px">Bueno</button>
+                <button id="rating3" class="btn-ghost" style="font-size:12px">Regular</button>
+                <button id="rating4" class="btn-ghost" style="font-size:12px">Malo</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;width:100%;justify-content:flex-end">
+              <button id="playAudio" class="btn-ghost">🔊</button>
+            </div>
+          </div>
+        </div>`;
+      setTimeout(() => {
+        const flipArea = getEl('flipArea');
+        const prevCard = getEl('prevCard');
+        const nextCard = getEl('nextCard');
+        const playAudio = getEl('playAudio');
+        if (flipArea) flipArea.onclick = () => { flipped = !flipped; en.seenCount = (en.seenCount || 0) + 1; saveStore(); renderCard(); };
+        if (prevCard) prevCard.onclick = () => { idx = (idx - 1 + pool.length) % pool.length; flipped = false; renderCard(); };
+        if (nextCard) nextCard.onclick = () => { idx = (idx + 1) % pool.length; flipped = false; renderCard(); };
+        if (playAudio) playAudio.onclick = () => { 
+          if (en.audio) new Audio(en.audio).play(); 
+          else alert('No hay audio en esta entrada'); 
+        };
+        const rating1 = getEl('rating1');
+        const rating2 = getEl('rating2');
+        const rating3 = getEl('rating3');
+        const rating4 = getEl('rating4');
+        const handleRating = (isCorrect) => {
+          if (isCorrect) correctCount++;
+          if (!store.lessonErrors[lessonIndex]?.includes(en.id)) {
+            if (!isCorrect) {
+              store.lessonErrors[lessonIndex] = [...(store.lessonErrors[lessonIndex] || []), en.id];
+            } else {
+              store.lessonErrors[lessonIndex] = (store.lessonErrors[lessonIndex] || []).filter(id => id !== en.id);
+            }
+          }
+          idx++;
+          flipped = false;
+          saveStore();
+          renderCard();
+        };
+        if (rating1) rating1.onclick = () => handleRating(true);
+        if (rating2) rating2.onclick = () => handleRating(true);
+        if (rating3) rating3.onclick = () => handleRating(false);
+        if (rating4) rating4.onclick = () => handleRating(false);
+      }, 10);
+    }
+    renderCard();
+  }
+  function openQuizForSublevel(entriesList, lessonIndex, subIndex) {
+    const shuffledPool = [...entriesList];
+    for(let i=shuffledPool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [shuffledPool[i],shuffledPool[j]]=[shuffledPool[j],shuffledPool[i]];}
+    const questions = shuffledPool.slice(0, Math.min(5, shuffledPool.length));
+    let idx = 0;
+    let score = 0;
+    const modalTitle = getEl('modalTitle');
+    const modalBody = getEl('modalBody');
+    const modal = getEl('modal');
+    if (!modalTitle || !modalBody || !modal) return;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    modalTitle.textContent = `Quiz - ${store.levels[lessonIndex].name} · Subnivel ${subIndex + 1}`;
+    function renderQuestion() {
+      if (idx >= questions.length) {
+        const accuracy = questions.length ? Math.round(100 * score / questions.length) : 0;
+        store.levels[lessonIndex].sublevels[subIndex] = accuracy;
+        saveStore();
+        renderLessonPath();
+        let resultHtml = `
+          <div class="center" style="flex-direction:column;gap:12px">
+            <div style="font-size:20px">${accuracy >= 90 ? '¡Subnivel completado!' : 'Subnivel finalizado'}</div>
+            <div class="small">Precisión: ${accuracy}%</div>`;
+        if (accuracy >= 90) {
+          resultHtml += `<div class="small" style="color:var(--success)">✅ ¡Avanzas al siguiente subnivel!</div>`;
+        } else {
+          resultHtml += `<div class="small" style="color:var(--danger)">❌ Necesitas ≥90% para avanzar.</div>`;
+        }
+        resultHtml += `
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="closeSub" class="btn">Continuar</button>
+              <button id="retrySub" class="btn-ghost">Reintentar</button>
+              <button id="resetSubBtn" class="btn-ghost">🔁 Reiniciar este subnivel</button>
+            </div>
+          </div>`;
+        modalBody.innerHTML = resultHtml;
+        setTimeout(() => {
+          const closeBtn = getEl('closeSub');
+          const retryBtn = getEl('retrySub');
+          const resetBtn = getEl('resetSubBtn');
+          if (closeBtn) closeBtn.onclick = () => {
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+          };
+          if (retryBtn) retryBtn.onclick = () => {
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            openQuizForSublevel(entriesList, lessonIndex, subIndex);
+          };
+          if (resetBtn) resetBtn.onclick = () => {
+            store.levels[lessonIndex].sublevels[subIndex] = 0;
+            saveStore();
+            renderLessonPath();
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            openQuizForSublevel(entriesList, lessonIndex, subIndex);
+          };
+        }, 10);
+        return;
+      }
+      const q = questions[idx];
+      const others = entries.filter(e => e.id !== q.id);
+      for(let i=others.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [others[i],others[j]]=[others[j],others[i]];}
+      const options = [q.transl || ''];
+      for (let i = 0; i < 3 && i < others.length; i++) {
+        options.push(others[i].transl || others[i].text || '');
+      }
+      for(let i=options.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [options[i],options[j]]=[options[j],options[i]];}
+      modalBody.innerHTML = `
+        <div style="display:flex;gap:12px;flex-direction:column">
+          <div style="font-size:24px;font-weight:600">${escapeHtml(q.text)}</div>
+          <div class="small" style="margin-top:8px">${escapeHtml(q.note || '')}</div>
+          <div style="margin-top:12px">
+            ${options.map(o => `<button class="optBtn btn-ghost" style="width:100%;margin:4px 0">${escapeHtml(o)}</button>`).join('')}
+          </div>
+          <button id="skipQ" class="btn-ghost" style="margin-top:12px">Saltar</button>
+        </div>`;
+      setTimeout(() => {
+        document.querySelectorAll('.optBtn').forEach(b => {
+          b.onclick = () => {
+            const ans = b.textContent.trim();
+            const correct = (q.transl || '').trim().toLowerCase();
+            const isCorrect = ans.trim().toLowerCase() === correct;
+            if (isCorrect) {
+              score++;
+              store.lessonErrors[lessonIndex] = (store.lessonErrors[lessonIndex] || []).filter(id => id !== q.id);
+            } else {
+              if (!store.lessonErrors[lessonIndex]?.includes(q.id)) {
+                store.lessonErrors[lessonIndex] = [...(store.lessonErrors[lessonIndex] || []), q.id];
+              }
+            }
+            saveStore();
+            idx++;
+            renderQuestion();
+          };
+        });
+        const skipQ = getEl('skipQ');
+        if (skipQ) skipQ.onclick = () => {
+          idx++;
+          renderQuestion();
+        };
+      }, 10);
+    }
+    renderQuestion();
+  }
+  function render(){
+    const searchInput = getEl('search');
+    const filterType = getEl('filterType');
+    const filterFolder = getEl('filterFolder');
+    const entriesEl = getEl('entries');
+    if (!searchInput || !filterType || !filterFolder || !entriesEl) return;
+    const q = searchInput.value.trim().toLowerCase();
+    const ft = filterType.value;
+    const folderFilter = filterFolder.value;
+    const list = entries.filter(en=>{
+      if(folderFilter && folderFilter !== 'all'){
+        if((en.folder || (store.folders.length > 0 ? store.folders[0].id : null)) !== folderFilter) return false;
+      }
+      if(ft==='mastered' && !en.mastered) return false;
+      if(ft!=='all' && ft!=='mastered' && en.type !== ft) return false;
+      if(!q) return true;
+      return (en.text||'').toLowerCase().includes(q) || (en.transl||'').toLowerCase().includes(q) || (en.note||'').toLowerCase().includes(q) || (en.tags||[]).join(' ').toLowerCase().includes(q);
+    });
+    entriesEl.innerHTML = '';
+    if(list.length===0) entriesEl.innerHTML = '<div class="small">No hay entradas que coincidan.</div>';
+    else {
+      list.forEach(en => {
+        const el = renderEntry(en);
+        entriesEl.appendChild(el);
+      });
+    }
+    const countEl = getEl('count');
+    const masteredEl = getEl('mastered');
+    const percentEl = getEl('percent');
+    if (countEl) countEl.textContent = entries.length;
+    const mastered = entries.filter(e=>e.mastered).length;
+    if (masteredEl) masteredEl.textContent = mastered;
+    if (percentEl) percentEl.textContent = entries.length ? Math.round(100*mastered/entries.length)+'%' : '0%';
+  }
+  function renderEntry(en){
+    const el = document.createElement('div'); el.className='entry';
+    const left = document.createElement('div'); left.className='left';
+    const right = document.createElement('div'); right.className='controls';
+    const h = document.createElement('h3'); 
+    h.textContent = en.transl ? `${en.transl} — ${en.text}` : en.text;
+    left.appendChild(h);
+    const meta = document.createElement('div'); meta.className='meta';
+    let folderName = 'General';
+    if (en.folder) {
+      const folder = store.folders.find(f => f.id === en.folder);
+      if (folder) folderName = folder.name;
+    }
+    meta.innerHTML = `${new Date(en.createdAt).toLocaleDateString()} · <span class="pill">${folderName}</span>`;
+    left.appendChild(meta);
+    if(en.image){
+      const img = document.createElement('img'); 
+      img.src = en.image; 
+      img.className='img-thumb'; 
+      img.style.marginTop='8px'; 
+      img.alt = en.text;
+      img.addEventListener('click', ()=> openImageViewer(en));
+      left.appendChild(img);
+    }
+    if(en.audio){
+      const play = document.createElement('button'); 
+      play.className='btn-ghost'; 
+      play.setAttribute('aria-label', 'Reproducir audio');
+      play.title='Reproducir audio'; 
+      play.textContent='🔊';
+      play.addEventListener('click', ()=>{ const au = new Audio(en.audio); au.play(); });
+      right.appendChild(play);
+    }
+    const masterBtn = document.createElement('button'); 
+    masterBtn.className='btn-ghost'; 
+    masterBtn.textContent = en.mastered? '✅ Dominada' : 'Marcar dominada';
+    masterBtn.addEventListener('click', ()=>{ en.mastered = !en.mastered; saveStore(); render(); });
+    right.appendChild(masterBtn);
+    const edit = document.createElement('button'); 
+    edit.className='btn-ghost'; 
+    edit.textContent='Editar';
+    edit.addEventListener('click', ()=> openEditor(en));
+    right.appendChild(edit);
+    if(en.image){
+      const dlImg = document.createElement('button'); 
+      dlImg.className='btn-ghost'; 
+      dlImg.textContent='Descargar imagen';
+      dlImg.addEventListener('click', ()=> downloadDataURL(en.image, `${(en.text||'').replace(/\s+/g,'_')}_img.png`));
+      right.appendChild(dlImg);
+    }
+    if(en.audio){
+      const dlAu = document.createElement('button'); 
+      dlAu.className='btn-ghost'; 
+      dlAu.textContent='Descargar audio';
+      dlAu.addEventListener('click', ()=> downloadDataURL(en.audio, `${(en.text||'').replace(/\s+/g,'_')}_audio.webm`));
+      right.appendChild(dlAu);
+    }
+    const del = document.createElement('button'); 
+    del.className='btn-ghost'; 
+    del.textContent='Eliminar'; 
+    del.addEventListener('click', ()=>{
+      if(confirm('Eliminar esta entrada?')){ 
+        store.levels.forEach(level => {
+          for (let i = 0; i < 4; i++) {
+            level.sublevelEntries[i] = level.sublevelEntries[i].filter(id => id !== en.id);
+          }
+        });
+        entries = entries.filter(x=>x.id!==en.id); 
+        saveStore(); 
+        render(); 
+        renderLessonPath();
+      }
+    });
+    right.appendChild(del);
+    el.appendChild(left); el.appendChild(right);
+    return el;
+  }
+  function openImageViewer(en){
+    const modalTitle = getEl('modalTitle');
+    const modalBody = getEl('modalBody');
+    const modal = getEl('modal');
+    if (!modalTitle || !modalBody || !modal) return;
+    modalTitle.textContent = en.transl ? `${en.transl} — ${en.text}` : en.text;
+    modalBody.innerHTML = `<div class="center"><img src="${en.image}" style="max-width:100%;max-height:70vh;border-radius:8px"></div>`;
+    modal.classList.add('open'); 
+    modal.setAttribute('aria-hidden','false');
+  }
+  function openEditor(en){
+    const modalTitle = getEl('modalTitle');
+    const modalBody = getEl('modalBody');
+    const modal = getEl('modal');
+    if (!modalTitle || !modalBody || !modal) return;
+    modalTitle.textContent = 'Editar entrada';
+    let folderOptions = '';
+    store.folders.forEach(f => {
+      folderOptions += `<option value="${f.id}" ${f.id === en.folder ? 'selected' : ''}>${escapeHtml(f.name)}</option>`;
+    });
+    if (store.folders.length === 0) {
+      folderOptions = '<option value="">Sin carpeta</option>';
+    }
+    modalBody.innerHTML = `
+      <div style="display:flex;gap:12px;flex-direction:column">
+        <label>Quechua</label><input id="edit_q" type="text" value="${escapeHtml(en.text)}">
+        <label>Traducción</label><input id="edit_tr" type="text" value="${escapeHtml(en.transl||'')}">
+        <label>Pronunciación (opcional)</label><input id="edit_pron" type="text" value="${escapeHtml(en.pron||'')}">
+        <label>Tipo</label><select id="edit_type">
+          <option value="vocab" ${en.type==='vocab'?'selected':''}>Vocabulario</option>
+          <option value="frase" ${en.type==='frase'?'selected':''}>Frase</option>
+          <option value="gramatica" ${en.type==='gramatica'?'selected':''}>Gramática</option>
+          <option value="otro" ${en.type==='otro'?'selected':''}>Otro</option>
+        </select>
+        <label>Notas</label><textarea id="edit_notes">${escapeHtml(en.note||'')}</textarea>
+        <label>Carpeta</label><select id="edit_folder">${folderOptions}</select>
+        <label>Imagen (subir para reemplazar)</label><input id="edit_image" type="file" accept="image/*">
+        <label>Audio (subir para reemplazar)</label><input id="edit_audio" type="file" accept="audio/*">
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button id="saveEdit">Guardar</button>
+          <button id="cancelEdit" class="btn-ghost">Cancelar</button>
+        </div>
+      </div>`;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden','false');
+    const cancelEdit = getEl('cancelEdit');
+    const saveEdit = getEl('saveEdit');
+    if (cancelEdit) {
+      cancelEdit.onclick = () => {
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden','true');
+      };
+    }
+    if (saveEdit) {
+      saveEdit.onclick = async () => {
+        const edit_q = getEl('edit_q');
+        const edit_tr = getEl('edit_tr');
+        const edit_pron = getEl('edit_pron');
+        const edit_type = getEl('edit_type');
+        const edit_notes = getEl('edit_notes');
+        const edit_folder = getEl('edit_folder');
+        const edit_image = getEl('edit_image');
+        const edit_audio = getEl('edit_audio');
+        const q = edit_q?.value.trim();
+        const tr = edit_tr?.value.trim();
+        if(!q || !tr){ alert('Quechua y traducción obligatorios'); return; }
+        en.text = q;
+        en.transl = tr;
+        en.pron = edit_pron?.value.trim();
+        en.type = edit_type?.value;
+        en.note = edit_notes?.value.trim();
+        en.folder = edit_folder?.value;
+        if(edit_image?.files[0]){
+          en.image = await fileToDataURL(edit_image.files[0]);
+        }
+        if(edit_audio?.files[0]){
+          en.audio = await fileToDataURL(edit_audio.files[0]);
+        }
+        saveStore();
+        render();
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden','true');
+      };
+    }
+  }
+  function selectFolderForStudy() {
+    return new Promise((resolve) => {
+      const modalTitle = getEl('modalTitle');
+      const modalBody = getEl('modalBody');
+      const modal = getEl('modal');
+      if (!modalTitle || !modalBody || !modal) {
+        resolve('all');
+        return;
+      }
+      const folders = Array.isArray(store.folders) ? store.folders : [];
+      let optionsHTML = '<option value="all">Todas las entradas</option>';
+      folders.forEach(f => {
+        if (f && f.id != null && f.name) {
+          optionsHTML += `<option value="${escapeHtml(String(f.id))}">${escapeHtml(f.name)}</option>`;
+        }
+      });
+      modalTitle.textContent = 'Selecciona una carpeta para estudiar';
+      modalBody.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <label>Estudiar entradas de:</label>
+          <select id="studyFolderSelect" style="padding:8px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.04);color:inherit">
+            ${optionsHTML}
+          </select>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button id="cancelStudy" class="btn-ghost">Cancelar</button>
+            <button id="confirmStudy" class="btn">Continuar</button>
+          </div>
+        </div>
+      `;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      const cancelBtn = getEl('cancelStudy');
+      const confirmBtn = getEl('confirmStudy');
+      if (cancelBtn) {
+        cancelBtn.onclick = () => {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+          resolve(null);
+        };
+      }
+      if (confirmBtn) {
+        confirmBtn.onclick = () => {
+          const select = getEl('studyFolderSelect');
+          const folderId = select ? select.value : 'all';
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+          resolve(folderId);
+        };
+      }
+    });
+  }
+  async function openFlashcards() {
+    const folderId = await selectFolderForStudy();
+    if (folderId === null) return;
+    let pool = folderId === 'all' ? [...entries] : entries.filter(e => e.folder === folderId);
+    if (pool.length === 0) {
+      alert('No hay entradas en esa carpeta');
+      return;
+    }
+    for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]];}
+    let idx = 0;
+    let flipped = false;
+    const modalTitle = getEl('modalTitle');
+    const modalBody = getEl('modalBody');
+    const modal = getEl('modal');
+    if (!modalTitle || !modalBody || !modal) return;
+    modalTitle.textContent = 'Flashcards';
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    function renderCard() {
+      const en = pool[idx];
+      modalBody.innerHTML = `
+        <div style="display:flex;gap:12px">
+          <div style="flex:1">
+            <div style="font-size:28px;font-weight:600">${escapeHtml(en.transl || en.text)}</div>
+            <div class="small" style="margin-top:8px">${escapeHtml(en.note || '')}</div>
+            ${en.image ? `<div style="margin-top:10px"><img src="${en.image}" style="max-width:220px;border-radius:8px"></div>` : ''}
+          </div>
+          <div style="width:260px;display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+            <div style="width:100%">
+              <div id="flipArea" style="min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:8px;padding:10px;background:var(--glass);">
+                ${flipped ? 
+                  `<div style="text-align:center"><div style="font-weight:700">${escapeHtml(en.text || '')}</div><div class="small" style="margin-top:6px">Pronunciación: <b>${escapeHtml(en.pron || '')}</b></div></div>` 
+                  : '<span class="small">(pulsa voltear)</span>'
+                }
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;width:100%;justify-content:space-between">
+              <button id="prevCard" class="btn-ghost">◀ Anterior</button>
+              <div style="flex:1"></div>
+              <button id="nextCard" class="btn-ghost">Siguiente ▶</button>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:space-between;width:100%">
+              <button id="markKnown" class="btn-ghost">✔ Lo recordé</button>
+              <div style="display:flex;gap:6px">
+                <button id="playAudio" class="btn-ghost">🔊</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      setTimeout(() => {
+        const flipArea = getEl('flipArea');
+        const prevCard = getEl('prevCard');
+        const nextCard = getEl('nextCard');
+        const markKnown = getEl('markKnown');
+        const playAudio = getEl('playAudio');
+        if (flipArea) flipArea.onclick = () => { flipped = !flipped; en.seenCount = (en.seenCount || 0) + 1; saveStore(); renderCard(); };
+        if (prevCard) prevCard.onclick = () => { idx = (idx - 1 + pool.length) % pool.length; flipped = false; renderCard(); };
+        if (nextCard) nextCard.onclick = () => { idx = (idx + 1) % pool.length; flipped = false; renderCard(); };
+        if (markKnown) markKnown.onclick = () => { 
+          pool[idx].mastered = true; 
+          store.cumulativeRemembered = (store.cumulativeRemembered || 0) + 1; 
+          saveStore(); 
+          renderCard(); 
+        };
+        if (playAudio) playAudio.onclick = () => { 
+          if (pool[idx].audio) new Audio(pool[idx].audio).play(); 
+          else alert('No hay audio en esta entrada'); 
+        };
+      }, 10);
+    }
+    renderCard();
+  }
+  async function openQuiz() {
+    if (entries.length === 0) {
+      alert('No hay entradas para generar quiz');
+      return;
+    }
+    const folderId = await selectFolderForStudy();
+    if (folderId === null) return;
+    let pool = folderId === 'all' ? [...entries] : entries.filter(e => e.folder === folderId);
+    if (pool.length === 0) {
+      alert('No hay entradas en esa carpeta');
+      return;
+    }
+    const settings = store.settings || {};
+    const modes = [];
+    if (settings.quizMC) modes.push('Opción múltiple');
+    if (settings.quizType) modes.push('Escribir respuesta');
+    if (modes.length === 0) {
+      alert('No hay modos de quiz habilitados en configuración');
+      return;
+    }
+    const modalTitle = getEl('modalTitle');
+    const modalBody = getEl('modalBody');
+    const modal = getEl('modal');
+    if (!modalTitle || !modalBody || !modal) return;
+    modalTitle.textContent = 'Quiz';
+    modalBody.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label>Modo de quiz</label>
+        <select id="quizMode">${modes.map(m => `<option>${m}</option>`).join('')}</select>
+        <label>Cantidad de preguntas</label>
+        <input id="quizCount" type="number" min="1" max="${Math.min(20, pool.length)}" value="${Math.min(5, pool.length)}">
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button id="startQuiz">Comenzar</button>
+          <button id="cancelQuiz" class="btn-ghost">Cancelar</button>
+        </div>
+      </div>`;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => {
+      const cancelQuiz = getEl('cancelQuiz');
+      const startQuiz = getEl('startQuiz');
+      if (cancelQuiz) {
+        cancelQuiz.onclick = () => {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+        };
+      }
+      if (startQuiz) {
+        startQuiz.onclick = () => {
+          const quizMode = getEl('quizMode');
+          const quizCount = getEl('quizCount');
+          const mode = quizMode ? quizMode.value : modes[0];
+          const qCount = Math.max(1, Math.min(20, Number(quizCount?.value) || 5));
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+          startQuizLogic(mode, qCount, pool);
+        };
+      }
+    }, 10);
+  }
+  function startQuizLogic(mode, qCount, pool) {
+    const shuffledPool = [...pool];
+    for(let i=shuffledPool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [shuffledPool[i],shuffledPool[j]]=[shuffledPool[j],shuffledPool[i]];}
+    const questions = shuffledPool.slice(0, Math.min(qCount, shuffledPool.length));
+    let idx = 0;
+    let score = 0;
+    let currentLessonIndex = -1;
+    const modalTitle = getEl('modalTitle');
+    const modalBody = getEl('modalBody');
+    const modal = getEl('modal');
+    if (!modalTitle || !modalBody || !modal) return;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    modalTitle.textContent = `Quiz — ${mode}`;
+    function renderQuestion() {
+      const q = questions[idx];
+      if (mode === 'Opción múltiple') {
+        const others = entries.filter(e => e.id !== q.id);
+        for(let i=others.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [others[i],others[j]]=[others[j],others[i]];}
+        const options = [q.transl || ''];
+        for (let i = 0; i < 3 && i < others.length; i++) {
+          options.push(others[i].transl || others[i].text || '');
+        }
+        for(let i=options.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [options[i],options[j]]=[options[j],options[i]];}
+        modalBody.innerHTML = `
+          <div style="display:flex;gap:12px">
+            <div style="flex:1">
+              <div style="font-size:24px;font-weight:600">${escapeHtml(q.text)}</div>
+              <div class="small" style="margin-top:8px">${escapeHtml(q.note || '')}</div>
+            </div>
+            <div style="width:320px;display:flex;flex-direction:column;gap:8px">
+              ${options.map(o => `<button class="optBtn btn-ghost">${escapeHtml(o)}</button>`).join('')}
+              <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+                <button id="skipQ" class="btn-ghost">Saltar</button>
+              </div>
+            </div>
+          </div>`;
+        setTimeout(() => {
+          document.querySelectorAll('.optBtn').forEach(b => {
+            b.onclick = () => {
+              const ans = b.textContent.trim();
+              const correct = (q.transl || '').trim().toLowerCase();
+              const isCorrect = ans.trim().toLowerCase() === correct;
+              if (isCorrect) {
+                score++;
+              } else {
+              }
+              idx++;
+              if (idx >= questions.length) finish();
+              else renderQuestion();
+            };
+          });
+          const skipQ = getEl('skipQ');
+          if (skipQ) skipQ.onclick = () => {
+            idx++;
+            if (idx >= questions.length) finish();
+            else renderQuestion();
+          };
+        }, 10);
+      } else {
+        modalBody.innerHTML = `
+          <div>
+            <div style="font-size:24px;font-weight:600">${escapeHtml(q.text)}</div>
+            <div class="small" style="margin-top:8px">Escribe la traducción y presiona Comprobar</div>
+            <input id="typedAns" type="text" style="margin-top:8px;padding:8px;border-radius:8px;width:100%">
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+              <button id="checkAns">Comprobar</button>
+              <button id="skipQ" class="btn-ghost">Saltar</button>
+            </div>
+          </div>`;
+        setTimeout(() => {
+          const checkAns = getEl('checkAns');
+          const skipQ = getEl('skipQ');
+          if (checkAns) checkAns.onclick = () => {
+            const typedAns = getEl('typedAns');
+            const typed = typedAns ? typedAns.value.trim().toLowerCase() : '';
+            const correct = (q.transl || '').trim().toLowerCase();
+            if (typed === correct) {
+              score++;
+            }
+            idx++;
+            if (idx >= questions.length) finish();
+            else renderQuestion();
+          };
+          if (skipQ) skipQ.onclick = () => {
+            idx++;
+            if (idx >= questions.length) finish();
+            else renderQuestion();
+          };
+        }, 10);
+      }
+    }
+    function finish() {
+      modalBody.innerHTML = `
+        <div class="center" style="flex-direction:column;gap:12px">
+          <div style="font-size:20px">Quiz finalizado</div>
+          <div class="small">Puntaje: ${score}/${questions.length}</div>
+          <div style="display:flex;gap:8px">
+            <button id="closeQuiz">Cerrar</button>
+            <button id="retryQuiz" class="btn-ghost">Reintentar</button>
+          </div>
+        </div>`;
+      setTimeout(() => {
+        const closeQuiz = getEl('closeQuiz');
+        const retryQuiz = getEl('retryQuiz');
+        if (closeQuiz) closeQuiz.onclick = () => {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+        };
+        if (retryQuiz) retryQuiz.onclick = () => {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+          startQuizLogic(mode, qCount, pool);
+        };
+      }, 10);
+    }
+    renderQuestion();
+  }
+  function setupEventListeners() {
+    const closeModalBtn = getEl('closeModal');
+    const closeLib = getEl('closeLib');
+    const closePersonal = getEl('closePersonal');
+    const closeCal = getEl('closeCal');
+    const closeLevelConfig = getEl('closeLevelConfig');
+    const closePdfUpload = getEl('closePdfUpload');
+    if (closeModalBtn) closeModalBtn.onclick = () => { 
+      const modal = getEl('modal');
+      if (modal) {
+        modal.classList.remove('open'); 
+        modal.setAttribute('aria-hidden','true'); 
+      }
+    };
+    if (closeLib) closeLib.onclick = () => { 
+      const modal = getEl('libModal');
+      if (modal) {
+        modal.classList.remove('open'); 
+        modal.setAttribute('aria-hidden','true'); 
+      }
+    };
+    if (closePersonal) closePersonal.onclick = () => { 
+      const modal = getEl('personalModal');
+      if (modal) {
+        modal.classList.remove('open'); 
+        modal.setAttribute('aria-hidden','true'); 
+      }
+    };
+    if (closeCal) closeCal.onclick = closeCalendar;
+    if (closeLevelConfig) closeLevelConfig.onclick = () => {
+      const modal = getEl('levelConfigModal');
+      if (modal) {
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden','true');
+      }
+    };
+    if (closePdfUpload) {
+      closePdfUpload.onclick = () => {
+        const modal = getEl('pdfUploadModal');
+        if (modal) {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden','true');
+        }
+      };
+    }
+    const prevMonth = getEl('prevMonth');
+    const nextMonth = getEl('nextMonth');
+    if (prevMonth) prevMonth.onclick = () => { 
+      calMonth--; 
+      if(calMonth<0){ calMonth=11; calYear--; } 
+      renderCalendar(calYear, calMonth); 
+    };
+    if (nextMonth) nextMonth.onclick = () => { 
+      calMonth++; 
+      if(calMonth>11){ calMonth=0; calYear++; } 
+      renderCalendar(calYear, calMonth); 
+    };
+    const streakDisplay = getEl('streakDisplay');
+    if (streakDisplay) streakDisplay.onclick = openCalendar;
+    const openAdd = getEl('openAdd');
+    const openLibrary = getEl('openLibrary');
+    const openLevelConfig = getEl('openLevelConfig');
+    const resetProgressBtn = getEl('resetProgressBtn');
+    const openPersonalize = getEl('openPersonalize');
+    const exportBtn = getEl('exportBtn');
+    const importBtn = getEl('importBtn');
+    const fileImport = getEl('fileImport');
+    const clearBtn = getEl('clearBtn');
+    const entryForm = getEl('entryForm');
+    const recordBtn = getEl('recordBtn');
+    const stopRecordBtn = getEl('stopRecordBtn');
+    const openFlash = getEl('openFlash');
+    const openQuiz = getEl('openQuiz');
+    const addEntrySection = getEl('addEntrySection');
+    const tabEntries = getEl('tabEntries');
+    const tabErrors = getEl('tabErrors');
+    const tabLibraryPdf = getEl('tabLibraryPdf');
+    const entriesContent = getEl('entriesContent');
+    const errorsContent = getEl('errorsContent');
+    const libraryPdfContent = getEl('libraryPdfContent');
+    const practiceErrorsBtn = getEl('practiceErrors');
+    const openPdfUpload = getEl('openPdfUpload');
+    const uploadPdfBtn = getEl('uploadPdfBtn');
+    if (openAdd) {
+      openAdd.onclick = (e) => {
+        e.preventDefault();
+        if (addEntrySection) {
+          if (addEntrySection.style.display === 'block') {
+            addEntrySection.style.display = 'none';
+          } else {
+            addEntrySection.style.display = 'block';
+            addEntrySection.scrollIntoView({ behavior: 'smooth' });
+          }
+        }
+        const qText = getEl('qText');
+        if (qText && addEntrySection.style.display === 'block') qText.focus();
+      };
+    }
+    if (openLibrary) {
+      openLibrary.onclick = (e) => {
+        e.preventDefault();
+        const libModal = getEl('libModal');
+        if (libModal) {
+          if (libModal.classList.contains('open')) {
+            libModal.classList.remove('open');
+            libModal.setAttribute('aria-hidden','true');
+          } else {
+            renderFoldersList();
+            libModal.classList.add('open');
+            libModal.setAttribute('aria-hidden','false');
+          }
+        }
+      };
+    }
+    if (openLevelConfig) {
+      openLevelConfig.onclick = (e) => {
+        e.preventDefault();
+        const pass = prompt('🔒 Ingresa la contraseña para acceder a la configuración de niveles:');
+        if (pass === '2004') {
+          renderLevelConfigModal();
+          const modal = getEl('levelConfigModal');
+          if (modal) {
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden','false');
+          }
+        } else if (pass !== null) {
+          alert('❌ Contraseña incorrecta.');
+        }
+      };
+    }
+    if (resetProgressBtn) {
+      resetProgressBtn.onclick = (e) => {
+        e.preventDefault();
+        if(!confirm('Reiniciar progreso borrará las marcas de dominadas, contadores de vistas y la racha. ¿Continuar?')) return;
+        entries = entries.map(e=> ({ ...e, mastered:false, seenCount:0 }));
+        store.cumulativeRemembered = 0;
+        store.streak = {count:0, lastDate:null, dates:[]};
+        saveStore(); 
+        render();
+      };
+    }
+    let currentAccent = '#7c3aed';
+    const colorPicker = new Picker({
+      parent: document.getElementById('colorPickerContainer'),
+      color: currentAccent,
+      onChange: function(color) {
+        currentAccent = color.hex;
+        document.getElementById('colorPickerContainer').style.background = currentAccent;
+      }
+    });
+    if (openPersonalize) {
+      openPersonalize.onclick = (e) => {
+        e.preventDefault();
+        const personalModal = getEl('personalModal');
+        if (personalModal) {
+          if (personalModal.classList.contains('open')) {
+            personalModal.classList.remove('open');
+            personalModal.setAttribute('aria-hidden','true');
+          } else {
+            currentAccent = (store.settings.theme && store.settings.theme.accent) || '#7c3aed';
+            document.getElementById('colorPickerContainer').style.background = currentAccent;
+            colorPicker.setColor(currentAccent);
+            personalModal.classList.add('open');
+            personalModal.setAttribute('aria-hidden','false');
+          }
+        }
+      };
+    }
+    const savePersonal = getEl('savePersonal');
+    const resetPersonal = getEl('resetPersonal');
+    if (savePersonal) {
+      savePersonal.onclick = () => {
+        const baseColor = currentAccent;
+        function hexToHsl(hex) {
+          const r = parseInt(hex.slice(1, 3), 16) / 255;
+          const g = parseInt(hex.slice(3, 5), 16) / 255;
+          const b = parseInt(hex.slice(5, 7), 16) / 255;
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
+          let h, s, l = (max + min) / 2;
+          if (max === min) { h = s = 0; }
+          else {
+            const d = max - min;
+            s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+            switch (max) {
+              case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+              case g: h = (b - r) / d + 2; break;
+              case b: h = (r - g) / d + 4; break;
+            }
+            h /= 6;
+          }
+          return [h * 360, s * 100, l * 100];
+        }
+        function hslToHex(h, s, l) {
+          l /= 100;
+          const a = s * Math.min(l, 1 - l) / 100;
+          const f = n => {
+            const k = (n + h / 30) % 12;
+            const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+            return Math.round(255 * color).toString(16).padStart(2, '0');
+          };
+          return `#${f(0)}${f(8)}${f(4)}`;
+        }
+        const [h, s, l] = hexToHsl(baseColor);
+        const bg1 = hslToHex(h, s, Math.max(2, l - 12));
+        const bg2 = hslToHex(h, s, Math.max(1, l - 18));
+        store.settings.theme = {
+          accent: baseColor,
+          bg1: bg1,
+          bg2: bg2
+        };
+        applyTheme();
+        saveStore();
+        const personalModal = getEl('personalModal');
+        if (personalModal) {
+          personalModal.classList.remove('open');
+          personalModal.setAttribute('aria-hidden','true');
+        }
+      };
+    }
+    if (resetPersonal) {
+      resetPersonal.onclick = () => {
+        currentAccent = '#7c3aed';
+        colorPicker.setColor(currentAccent);
+        store.settings.theme = {accent:'#7c3aed', bg1:'#020617', bg2:'#071120'};
+        applyTheme();
+        saveStore();
+        document.getElementById('colorPickerContainer').style.background = currentAccent;
+      };
+    }
+    if (exportBtn) {
+      exportBtn.onclick = (e) => {
+        e.preventDefault();
+        const payload = {
+          entries, 
+          settings: store.settings, 
+          folders: store.folders, 
+          pdfLibrary: store.pdfLibrary,
+          levels: store.levels,
+          cumulativeRemembered: store.cumulativeRemembered, 
+          streak: store.streak, 
+          exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); 
+        a.href = url; 
+        a.download = 'diario_quechua_v3_backup.json'; 
+        a.click(); 
+        URL.revokeObjectURL(url);
+      };
+    }
+    if (importBtn && fileImport) {
+      importBtn.onclick = (e) => {
+        e.preventDefault();
+        fileImport.click();
+      };
+      fileImport.onchange = async (e) => {
+        const f = e.target.files[0]; 
+        if(!f) return;
+        try{
+          const txt = await f.text();
+          const imported = JSON.parse(txt);
+          if(imported && Array.isArray(imported.entries)){
+            const incoming = imported.entries.map(it=>({...it, id: cryptoId()}));
+            entries = incoming.concat(entries);
+            if(Array.isArray(imported.folders)) {
+              imported.folders.forEach(ff=>{
+                const existing = store.folders.find(x => x.name === ff.name);
+                if (!existing) {
+                  store.folders.push({ id: cryptoId(), name: ff.name });
+                }
+              });
+            }
+            if (Array.isArray(imported.pdfLibrary)) {
+              store.pdfLibrary = imported.pdfLibrary.map(pdf => ({
+                ...pdf,
+                id: cryptoId()
+              }));
+            }
+            if (Array.isArray(imported.levels)) {
+              store.levels = imported.levels.map((lvl, i) => ({
+                id: `level${i + 1}`,
+                name: lvl.name || `Nivel ${i + 1}`,
+                entryIds: Array.isArray(lvl.entryIds) ? lvl.entryIds : [],
+                sublevels: Array.isArray(lvl.sublevels) && lvl.sublevels.length === 4 ? lvl.sublevels : [0, 0, 0, 0],
+                sublevelEntries: Array.isArray(lvl.sublevelEntries) && lvl.sublevelEntries.length === 4 ? lvl.sublevelEntries : [[], [], [], []]
+              })).slice(0, 10);
+              while (store.levels.length < 10) {
+                store.levels.push({
+                  id: `level${store.levels.length + 1}`,
+                  name: `Nivel ${store.levels.length + 1}`,
+                  entryIds: [],
+                  sublevels: [0, 0, 0, 0],
+                  sublevelEntries: [[], [], [], []]
+                });
+              }
+            }
+            if(typeof imported.cumulativeRemembered === 'number') store.cumulativeRemembered = (store.cumulativeRemembered||0) + imported.cumulativeRemembered;
+            if(imported.streak) store.streak = imported.streak;
+            saveStore(); 
+            populateFolderSelects(); 
+            renderFoldersList(); 
+            render();
+            renderLessonPath();
+            renderPdfLibrary();
+          } else alert('Formato inválido');
+        } catch(err){ 
+          alert('Error leyendo el archivo: ' + err.message); 
+        }
+        e.target.value = '';
+      };
+    }
+    if (entryForm) {
+      entryForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const qText = getEl('qText');
+        const translation = getEl('translation');
+        const notes = getEl('notes');
+        const pronunciation = getEl('pronunciation');
+        const tags = getEl('tags');
+        const entryType = getEl('entryType');
+        const imageFile = getEl('imageFile');
+        const audioFile = getEl('audioFile');
+        const folderSelect = getEl('folderSelect');
+        const newFolderInput = getEl('newFolderInput');
+        const text = qText?.value.trim();
+        if(!text){ alert('Agrega texto en quechua primero'); qText?.focus(); return; }
+        const transl = translation?.value.trim();
+        const note = notes?.value.trim();
+        const pron = pronunciation?.value.trim();
+        const type = entryType?.value;
+        const tagsInput = tags?.value || '';
+        const tagsArr = tagsInput.split(',').map(s=>s.trim()).filter(Boolean);
+        let imageData = null;
+        if(store.settings.image && imageFile?.files && imageFile.files[0]) 
+          imageData = await fileToDataURL(imageFile.files[0]);
+        let audioData = null;
+        if(store.settings.audio && audioFile?.files && audioFile.files[0]) 
+          audioData = await fileToDataURL(audioFile.files[0]);
+        if(!audioData && lastRecordedDataURL) { 
+          audioData = lastRecordedDataURL; 
+          lastRecordedDataURL = null; 
+          const recStatus = getEl('recStatus');
+          if (recStatus) recStatus.textContent = ''; 
+        }
+        let folderId = folderSelect?.value;
+        const newFolderName = newFolderInput?.value.trim();
+        if(newFolderName){
+          const newId = cryptoId(); 
+          store.folders.push({id:newId, name:newFolderName}); 
+          folderId = newId; 
+          if (newFolderInput) newFolderInput.value = ''; 
+          populateFolderSelects(); 
+          renderFoldersList();
+        }
+        if (!folderId && store.folders.length > 0) {
+          folderId = store.folders[0].id;
+        }
+        const entry = {
+          id: cryptoId(), text, transl, note, pron, type, tags: tagsArr, image: imageData || null, audio: audioData || null,
+          folder: folderId,
+          createdAt: new Date().toISOString(), lastSeen: null, seenCount: 0, mastered: false
+        };
+        entries.unshift(entry);
+        saveStore(); 
+        render(); 
+        entryForm.reset();
+        if (addEntrySection) addEntrySection.style.display = 'none';
+      };
+    }
+    if (clearBtn) {
+      clearBtn.onclick = () => {
+        const entryForm = getEl('entryForm');
+        if (entryForm) entryForm.reset();
+        lastRecordedDataURL = null;
+        const recStatus = getEl('recStatus');
+        const recordBtn = getEl('recordBtn');
+        const stopRecordBtn = getEl('stopRecordBtn');
+        if (recStatus) recStatus.textContent = '';
+        if (recordBtn) recordBtn.disabled = false;
+        if (stopRecordBtn) stopRecordBtn.disabled = true;
+      };
+    }
+    if (recordBtn) {
+      recordBtn.onclick = async () => {
+        if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ 
+          alert('Tu navegador no soporta grabación desde micrófono.'); 
+          return; 
+        }
+        try{
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          recordedChunks = [];
+          mediaRecorder.ondataavailable = e => { if(e.data.size>0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = ()=> {
+            const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+            const reader = new FileReader();
+            reader.onload = ()=> {
+              lastRecordedDataURL = reader.result;
+              const recStatus = getEl('recStatus');
+              if (recStatus) recStatus.textContent = 'Grabación lista';
+              if (stopRecordBtn) stopRecordBtn.disabled = true;
+              if (recordBtn) recordBtn.disabled = false;
+            };
+            reader.readAsDataURL(blob);
+          };
+          mediaRecorder.start();
+          if (recordBtn) recordBtn.disabled = true;
+          if (stopRecordBtn) stopRecordBtn.disabled = false;
+          const recStatus = getEl('recStatus');
+          if (recStatus) recStatus.textContent = 'Grabando...';
+        }catch(err){ 
+          alert('Error al acceder al micrófono: ' + err.message);
+          if (recordBtn) recordBtn.disabled = false;
+          if (stopRecordBtn) stopRecordBtn.disabled = true;
+          const recStatus = getEl('recStatus');
+          if (recStatus) recStatus.textContent = '';
+        }
+      };
+    }
+    if (stopRecordBtn) {
+      stopRecordBtn.onclick = () => {
+        if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        const recStatus = getEl('recStatus');
+        if (recStatus) recStatus.textContent = 'Procesando...';
+      };
+    }
+    if (openFlash) {
+      openFlash.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openFlashcards();
+      };
+    }
+    if (openQuiz) {
+      openQuiz.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openQuiz();
+      };
+    }
+    const entriesHeader = getEl('entriesHeader');
+    const entriesToggle = getEl('entriesToggle');
+    if (entriesHeader && entriesToggle) {
+      entriesHeader.onclick = () => {
+        if (entriesContent.style.display === 'none' || entriesContent.style.display === '') {
+          entriesContent.style.display = 'block';
+          entriesToggle.textContent = '▲';
+        } else {
+          entriesContent.style.display = 'none';
+          entriesToggle.textContent = '▼';
+        }
+      };
+    }
+    function hideAllTabs() {
+      if (entriesContent) entriesContent.style.display = 'none';
+      if (errorsContent) errorsContent.style.display = 'none';
+      if (libraryPdfContent) libraryPdfContent.style.display = 'none';
+      if (tabEntries) {
+        tabEntries.classList.remove('btn');
+        tabEntries.classList.add('btn-ghost');
+      }
+      if (tabErrors) {
+        tabErrors.classList.remove('btn');
+        tabErrors.classList.add('btn-ghost');
+      }
+      if (tabLibraryPdf) {
+        tabLibraryPdf.classList.remove('btn');
+        tabLibraryPdf.classList.add('btn-ghost');
+      }
+    }
+    if (tabEntries) {
+      tabEntries.onclick = () => {
+        if (entriesContent.style.display === 'block') {
+          hideAllTabs();
+        } else {
+          hideAllTabs();
+          entriesContent.style.display = 'block';
+          tabEntries.classList.remove('btn-ghost');
+          tabEntries.classList.add('btn');
+        }
+      };
+    }
+    if (tabErrors) {
+      tabErrors.onclick = () => {
+        if (errorsContent.style.display === 'block') {
+          hideAllTabs();
+        } else {
+          hideAllTabs();
+          errorsContent.style.display = 'block';
+          tabErrors.classList.remove('btn-ghost');
+          tabErrors.classList.add('btn');
+          renderErrorEntries();
+        }
+      };
+    }
+    if (tabLibraryPdf) {
+      tabLibraryPdf.onclick = () => {
+        if (libraryPdfContent.style.display === 'block') {
+          hideAllTabs();
+        } else {
+          hideAllTabs();
+          libraryPdfContent.style.display = 'block';
+          tabLibraryPdf.classList.remove('btn-ghost');
+          tabLibraryPdf.classList.add('btn');
+          renderPdfLibrary();
+        }
+      };
+    }
+    if (practiceErrorsBtn) {
+      practiceErrorsBtn.onclick = () => {
+        const errorIds = new Set();
+        for (let lessonIndex in store.lessonErrors) {
+          (store.lessonErrors[lessonIndex] || []).forEach(id => errorIds.add(id));
+        }
+        const errorEntries = Array.from(errorIds)
+          .map(id => entries.find(e => e.id === id))
+          .filter(Boolean);
+        if (errorEntries.length === 0) {
+          alert('No hay errores para practicar.');
+          return;
+        }
+        openQuizForErrorEntries(errorEntries);
+      };
+    }
+    if (openPdfUpload) {
+      openPdfUpload.onclick = (e) => {
+        e.preventDefault();
+        const pass = prompt('🔒 Ingresa la contraseña para subir cuentitos:');
+        if (pass === '2004') {
+          const modal = getEl('pdfUploadModal');
+          if (modal) {
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden', 'false');
+          }
+        } else if (pass !== null) {
+          alert('❌ Contraseña incorrecta.');
+        }
+      };
+    }
+    if (uploadPdfBtn) {
+      uploadPdfBtn.onclick = handlePdfUpload;
+    }
+    const searchInput = getEl('search');
+    const searchBtn = getEl('searchBtn');
+    const filterFolder = getEl('filterFolder');
+    const filterType = getEl('filterType');
+    if (searchInput) {
+      let searchTimeout;
+      searchInput.oninput = () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(render, 300);
+      };
+    }
+    if (searchBtn) {
+      searchBtn.onclick = () => {
+        render();
+      };
+    }
+    if (filterFolder) {
+      filterFolder.onchange = () => {
+        render();
+      };
+    }
+    if (filterType) {
+      filterType.onchange = () => {
+        render();
+      };
+    }
+    document.addEventListener('keydown', e=>{
+      if(e.ctrlKey && e.key.toLowerCase()==='k'){ 
+        e.preventDefault(); 
+        const search = getEl('search'); 
+        if (search) search.focus(); 
+      }
+      if(e.key.toLowerCase()==='q' && !e.metaKey && !e.ctrlKey) { 
+        const qText = getEl('qText'); 
+        if (qText) qText.focus(); 
+      }
+      if(e.key.toLowerCase()==='f' && !e.metaKey && !e.ctrlKey) { 
+        openFlashcards(); 
+      }
+    });
+  }
+  function renderLevelConfigModal() {
+    const body = getEl('levelConfigBody');
+    if (!body) return;
+    let html = '';
+    store.levels.forEach((level, idx) => {
+      const num = idx + 1;
+      html += `
+        <div class="card level-config-card" style="margin-bottom:16px">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+            <strong>Nivel ${num}:</strong>
+            <input type="text" class="level-name" data-index="${idx}" value="${escapeHtml(level.name)}" style="flex:1;padding:6px;border-radius:6px;background:var(--glass);border:1px solid rgba(255,255,255,0.04);color:inherit">
+          </div>`;
+      for (let sub = 0; sub < 4; sub++) {
+        const subEntries = level.sublevelEntries?.[sub] || [];
+        html += `
+          <div style="margin-top:12px;padding:8px;background:rgba(0,0,0,0.1);border-radius:6px">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:6px">
+              Subnivel ${sub + 1}:
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto;padding:6px;background:rgba(0,0,0,0.2);border-radius:6px">`;
+        entries.forEach(entry => {
+          const isChecked = level.sublevelEntries?.[sub]?.includes(entry.id) || false;
+          const folder = store.folders.find(f => f.id === entry.folder)?.name || 'General';
+          html += `
+            <label style="display:flex;align-items:center;gap:6px;min-width:200px">
+              <input type="checkbox" class="sublevel-entry" data-level="${idx}" data-sublevel="${sub}" data-entry="${entry.id}" ${isChecked ? 'checked' : ''}>
+              <span title="${escapeHtml(entry.text)}">${escapeHtml(entry.transl || entry.text || '').substring(0,20)}${(entry.transl || entry.text || '').length > 20 ? '…' : ''}</span>
+              <span class="small" style="color:var(--muted)">(${folder})</span>
+            </label>`;
+        });
+        html += `
+            </div>
+          </div>`;
+      }
+      html += `
+        </div>`;
+    });
+    body.innerHTML = html;
+    const saveBtn = getEl('saveLevelConfigBtn');
+    if (saveBtn) {
+      saveBtn.onclick = () => {
+        store.levels.forEach((level, levelIdx) => {
+          level.sublevelEntries = [[], [], [], []];
+        });
+        document.querySelectorAll('.sublevel-entry:checked').forEach(cb => {
+          const levelIdx = parseInt(cb.dataset.level);
+          const subIdx = parseInt(cb.dataset.sublevel);
+          const entryId = cb.dataset.entry;
+          if (levelIdx >= 0 && levelIdx < store.levels.length && subIdx >= 0 && subIdx < 4) {
+            store.levels[levelIdx].sublevelEntries[subIdx].push(entryId);
+          }
+        });
+        document.querySelectorAll('.level-name').forEach(input => {
+          const idx = parseInt(input.dataset.index);
+          if (idx >= 0 && idx < store.levels.length) {
+            store.levels[idx].name = input.value.trim() || `Nivel ${idx + 1}`;
+          }
+        });
+        saveStore();
+        alert('✅ Configuración de niveles guardada.');
+        renderLessonPath();
+        const modal = getEl('levelConfigModal');
+        if (modal) {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden','true');
+        }
+      };
+    }
+  }
+  function renderPdfLibrary() {
+    const pdfList = getEl('pdfList');
+    if (!pdfList) return;
+    pdfList.innerHTML = '';
+    if (store.pdfLibrary.length === 0) {
+      pdfList.innerHTML = '<div class="small">No hay cuentitos PDF subidos.</div>';
+      return;
+    }
+    store.pdfLibrary.forEach((pdf, index) => {
+      const el = document.createElement('div');
+      el.className = 'pdf-item';
+      el.innerHTML = `
+        <div>
+          <h4>${escapeHtml(pdf.name)}</h4>
+          <div class="small">${new Date(pdf.uploadedAt).toLocaleDateString()}</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-ghost pdf-view" data-index="${index}">👁️ Ver</button>
+          <button class="btn-ghost pdf-delete" data-index="${index}">🗑️ Eliminar</button>
+        </div>
+      `;
+      pdfList.appendChild(el);
+    });
+
+    document.querySelectorAll('.pdf-view').forEach(btn => {
+      btn.onclick = () => {
+        const idx = parseInt(btn.dataset.index);
+        const pdf = store.pdfLibrary[idx];
+        if (pdf && pdf.dataUrl) {
+          const modal = getEl('modal');
+          const modalTitle = getEl('modalTitle');
+          const modalBody = getEl('modalBody');
+          if (modal && modalTitle && modalBody) {
+            modalTitle.textContent = pdf.name;
+            modalBody.innerHTML = `
+              <div style="height:80vh;width:100%;display:flex;justify-content:center;align-items:center;background:#000">
+                <embed src="${pdf.dataUrl}" type="application/pdf" style="width:95%;height:95%;border:none;" />
+              </div>
+            `;
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden', 'false');
+          }
+        }
+      };
+    });
+
+    document.querySelectorAll('.pdf-delete').forEach(btn => {
+      btn.onclick = () => {
+        if (confirm('¿Eliminar este PDF?')) {
+          const idx = parseInt(btn.dataset.index);
+          store.pdfLibrary.splice(idx, 1);
+          saveStore();
+          renderPdfLibrary();
+        }
+      };
+    });
+  }
+
+  async function handlePdfUpload() {
+    const fileInput = getEl('pdfUpload');
+    const file = fileInput?.files[0];
+    if (!file) {
+      alert('Selecciona un archivo PDF.');
+      return;
+    }
+    if (file.type !== 'application/pdf') {
+      alert('Solo se permiten archivos PDF.');
+      return;
+    }
+    try {
+      const dataUrl = await fileToDataURL(file);
+      store.pdfLibrary.push({
+        id: cryptoId(),
+        name: file.name.replace(/\.pdf$/i, ''),
+        dataUrl: dataUrl,
+        uploadedAt: new Date().toISOString()
+      });
+      saveStore();
+      renderPdfLibrary();
+      if (fileInput) fileInput.value = '';
+    } catch (err) {
+      alert('Error al subir el PDF: ' + err.message);
+    }
+  }
+
+  function openQuizForErrorEntries(entriesList) {
+    const shuffledPool = [...entriesList];
+    for(let i=shuffledPool.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [shuffledPool[i],shuffledPool[j]]=[shuffledPool[j],shuffledPool[i]];
+    }
+    const questions = shuffledPool.slice(0, Math.min(5, shuffledPool.length));
+    let idx = 0;
+    let score = 0;
+
+    const modalTitle = getEl('modalTitle');
+    const modalBody = getEl('modalBody');
+    const modal = getEl('modal');
+    if (!modalTitle || !modalBody || !modal) return;
+
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    modalTitle.textContent = '퀴즈 de Errores';
+
+    function renderQuestion() {
+      if (idx >= questions.length) {
+        finish();
+        return;
+      }
+      const q = questions[idx];
+      const others = entries.filter(e => e.id !== q.id);
+      for(let i=others.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [others[i],others[j]]=[others[j],others[i]];
+      }
+      const options = [q.transl || ''];
+      for (let i = 0; i < 3 && i < others.length; i++) {
+        options.push(others[i].transl || others[i].text || '');
+      }
+      for(let i=options.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [options[i],options[j]]=[options[j],options[i]];
+      }
+      modalBody.innerHTML = `
+        <div style="display:flex;gap:12px;flex-direction:column">
+          <div style="font-size:24px;font-weight:600">${escapeHtml(q.text)}</div>
+          <div class="small" style="margin-top:8px">${escapeHtml(q.note || '')}</div>
+          <div style="margin-top:12px">
+            ${options.map(o => `<button class="optBtn btn-ghost" style="width:100%;margin:4px 0">${escapeHtml(o)}</button>`).join('')}
+          </div>
+          <button id="skipQ" class="btn-ghost" style="margin-top:12px">Saltar</button>
+        </div>`;
+      setTimeout(() => {
+        document.querySelectorAll('.optBtn').forEach(b => {
+          b.onclick = () => {
+            const ans = b.textContent.trim();
+            const correct = (q.transl || '').trim().toLowerCase();
+            const isCorrect = ans.trim().toLowerCase() === correct;
+            if (isCorrect) score++;
+            idx++;
+            saveStore();
+            renderQuestion();
+          };
+        });
+        const skipQ = getEl('skipQ');
+        if (skipQ) skipQ.onclick = () => {
+          idx++;
+          renderQuestion();
+        };
+      }, 10);
+    }
+
+    function finish() {
+      const accuracy = questions.length ? Math.round(100 * score / questions.length) : 0;
+      modalBody.innerHTML = `
+        <div class="center" style="flex-direction:column;gap:12px">
+          <div style="font-size:20px">${accuracy >= 90 ? '¡Excelente!' : 'Resultado'}</div>
+          <div class="small">Precisión: ${accuracy}%</div>`;
+      if (accuracy >= 90) {
+        store.lessonErrors = {};
+        saveStore();
+        modalBody.innerHTML += `<div class="small" style="color:var(--success)">✅ ¡Todos los errores han sido eliminados!</div>`;
+      } else {
+        modalBody.innerHTML += `<div class="small" style="color:var(--danger)">❌ Necesitas ≥90% para eliminar los errores.</div>`;
+      }
+      modalBody.innerHTML += `<button id="closeErrorQuiz" class="btn" style="margin-top:12px">Cerrar</button></div>`;
+
+      setTimeout(() => {
+        const closeBtn = getEl('closeErrorQuiz');
+        if (closeBtn) {
+          closeBtn.onclick = () => {
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            const errorsContent = getEl('errorsContent');
+            const entriesContent = getEl('entriesContent');
+            const libraryPdfContent = getEl('libraryPdfContent');
+            const tabErrors = getEl('tabErrors');
+            const tabEntries = getEl('tabEntries');
+            const tabLibraryPdf = getEl('tabLibraryPdf');
+            if (errorsContent && entriesContent && libraryPdfContent && tabErrors && tabEntries && tabLibraryPdf) {
+              errorsContent.style.display = 'none';
+              entriesContent.style.display = 'none';
+              libraryPdfContent.style.display = 'none';
+              tabErrors.classList.remove('btn');
+              tabErrors.classList.add('btn-ghost');
+              tabEntries.classList.remove('btn');
+              tabEntries.classList.add('btn-ghost');
+              tabLibraryPdf.classList.remove('btn');
+              tabLibraryPdf.classList.add('btn-ghost');
+            }
+          };
+        }
+      }, 10);
+    }
+
+    renderQuestion();
+  }
+  function downloadDataURL(dataURL, filename){ 
+    const a = document.createElement('a'); 
+    a.href = dataURL; 
+    a.download = filename; 
+    a.click(); 
+  }
+  if(entries.length === 0){
+    if (store.folders.length === 0) {
+      store.folders.push({id: cryptoId(), name: 'General'});
+    }
+    entries = [
+      { id: cryptoId(), text: 'rimaykullayki', transl: 'hola', pron: 'rimay-kul-lay-ki', type: 'vocab', note:'Saludo común', image:null, audio:null, folder: store.folders[0].id, seenCount:0, mastered:false },
+      { id: cryptoId(), text: 'anchata', transl: 'grande', pron: 'an-cha-ta', type: 'vocab', note:'Adjetivo', image:null, audio:null, folder: store.folders[0].id, seenCount:0, mastered:false }
+    ];
+    saveStore();
+  }
+  updateStreakOnOpen();
+  populateFolderSelects();
+  render();
+  renderFoldersList();
+  applyTheme();
+  renderLessonPath();
+  setupEventListeners();
+</script>
+</body>
+</html>
